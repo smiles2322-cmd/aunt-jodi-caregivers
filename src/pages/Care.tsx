@@ -1,50 +1,85 @@
-import { useMemo, useState } from "react";
-import { CARE_NOTES, CHECKLIST_SECTIONS } from "../data";
-import { useStore, uid, fmtDay, fmtTime } from "../store";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CARE_NOTES, CHECKLIST_SECTIONS, CHECKLIST_TOTAL as TOTAL } from "../data";
+import { useStore, act, api, refresh, fmtDay, fmtTime, errText } from "../store";
 import SignaturePad from "../components/SignaturePad";
+import Unlock from "../components/Unlock";
 import { smsLink } from "../sms";
-import { ICheck, IChevron, IMsg, IPen } from "../components/Icons";
+import { ICheck, IChevron, IMsg, IPen, ILock } from "../components/Icons";
 
 const key = (sec: string, i: number) => `${sec}|${i}`;
-const TOTAL = CHECKLIST_SECTIONS.reduce((n, s) => n + s.items.length, 0);
 
 export default function Care() {
-  const [s, set] = useStore();
-  const me = s.caregiver;
-  const [initials, setInitials] = useState(s.initials[me] || "");
-  const [sig, setSig] = useState(s.signatureImg[me] || "");
+  const s = useStore();
+  if (!s.server || s.server.me.must_change) {
+    return (
+      <div className="stack">
+        <section className="card">
+          <div className="card-head"><h3>Aunt Jodi's caregiver checklist</h3><span className="chip soft"><ILock width={13} height={13} /> Locked</span></div>
+          <p className="muted">Unlock with your PIN to open your checklist, sign it, and see your history.</p>
+          <ul className="locked-list">{CHECKLIST_SECTIONS.map((c) => <li key={c.id}><span>{c.title}</span><span className="chip soft">{c.items.length}</span></li>)}</ul>
+          <p className="small muted">{CHECKLIST_SECTIONS.length} sections · {TOTAL} tasks</p>
+        </section>
+        {!s.server && <Unlock compact />}
+      </div>
+    );
+  }
+  return <CareUnlocked />;
+}
+
+function CareUnlocked() {
+  const s = useStore();
+  const srv = s.server!;
+  const me = srv.me.name;
+  const mine = srv.mine;
+  const [checked, setChecked] = useState<Record<string, boolean>>(mine.checklist || {});
+  const [initials, setInitials] = useState(mine.initials || "");
+  const [sig, setSig] = useState(mine.signature_img || "");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [vouch, setVouch] = useState(false);
   const [openSec, setOpenSec] = useState<Record<string, boolean>>({ daily: true });
   const [last, setLast] = useState<string | null>(null);
-  const done = useMemo(() => Object.entries(s.checklist).filter(([, v]) => v).length, [s.checklist]);
+  const [err, setErr] = useState("");
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => { setChecked(mine.checklist || {}); }, [mine.checklist]);
+  const done = useMemo(() => Object.values(checked).filter(Boolean).length, [checked]);
   const pct = Math.round((done / TOTAL) * 100);
-  const savedInit = s.initials[me];
+  const savedInit = mine.initials;
 
-  const toggle = (k: string) => set((x) => ({ ...x, checklist: { ...x.checklist, [k]: !x.checklist[k] } }));
-  const saveSig = () => set((x) => ({ ...x, initials: { ...x.initials, [me]: initials.trim() }, signatureImg: { ...x.signatureImg, [me]: sig } }));
+  const toggle = (k: string) => {
+    const next = { ...checked, [k]: !checked[k] };
+    if (!next[k]) delete next[k];
+    setChecked(next);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => api("checklist", { checked: next }).catch((e) => setErr(errText(e))), 350);
+  };
+  const saveSig = () => act("profile", { initials: initials.trim(), signature: sig }).then(() => setErr("")).catch((e) => setErr(errText(e)));
 
-  function sign() {
-    if (!s.initials[me]) return alert("Please save initials first.");
-    if (!vouch) return alert("Tick the box to vouch that you did the checklist for this shift.");
-    const checked = Object.entries(s.checklist).filter(([, v]) => v).map(([k]) => k);
-    const rec = { id: uid(), caregiver: me, initials: s.initials[me], signature: s.signatureImg[me], date: new Date().toLocaleDateString(), start, end, at: new Date().toISOString(), done: checked.length, total: TOTAL, checked };
-    set((x) => ({ ...x, signatures: [...x.signatures, rec], checklist: {} }));
-    setLast(`Signed by ${rec.initials} (${me}) on ${rec.date}. ${rec.done} of ${TOTAL} tasks checked.`);
-    setVouch(false);
+  async function sign() {
+    setErr("");
+    if (!savedInit) return setErr("Please save initials first.");
+    if (!vouch) return setErr("Tick the box to vouch that you did the checklist for this shift.");
+    try {
+      window.clearTimeout(timer.current);
+      await api("checklist", { checked });
+      const date = new Date().toLocaleDateString();
+      const r = await api<{ done: number }>("sign", { date, start, end, total: TOTAL });
+      await refresh();
+      setLast(`Signed by ${savedInit} (${me}) on ${date}. ${r.done} of ${TOTAL} tasks checked.`);
+      setVouch(false);
+    } catch (e) { setErr(errText(e)); }
   }
-  const summary = (r = s.signatures[s.signatures.length - 1]) =>
-    r ? `${r.caregiver} (${r.initials}) signed Aunt Jodi's checklist on ${r.date}${r.start ? `, shift ${r.start}–${r.end}` : ""}: ${r.done} of ${r.total} tasks done.` : "";
+  const latest = mine.signatures[0];
+  const summary = latest ? `${me} (${latest.initials}) signed Aunt Jodi's checklist on ${latest.shift_date}${latest.start_time ? `, shift ${latest.start_time}–${latest.end_time}` : ""}: ${latest.done} of ${latest.total} tasks done.` : "";
 
   return (
     <div className="stack">
       <section className="card progress-card">
         <div className="ring" style={{ ["--p" as any]: pct }}><span>{pct}%</span></div>
         <div>
-          <p className="eyebrow">This shift</p>
+          <p className="eyebrow">{me} · this shift</p>
           <h3 className="serif">{done} of {TOTAL} tasks</h3>
-          <p className="muted small">{CHECKLIST_SECTIONS.length} sections · checks save on this phone as you go.</p>
+          <p className="muted small">{CHECKLIST_SECTIONS.length} sections · checks save to your private record as you go.</p>
         </div>
       </section>
 
@@ -60,7 +95,7 @@ export default function Care() {
       <section className="card flush">
         <div className="card-head pad"><h3>Aunt Jodi's caregiver checklist</h3></div>
         {CHECKLIST_SECTIONS.map((sec) => {
-          const n = sec.items.filter((_, i) => s.checklist[key(sec.title, i)]).length;
+          const n = sec.items.filter((_, i) => checked[key(sec.title, i)]).length;
           const isOpen = openSec[sec.id] ?? false;
           return (
             <div key={sec.id} className={"acc" + (isOpen ? " open" : "")}>
@@ -72,7 +107,7 @@ export default function Care() {
               {isOpen && (
                 <ul className="checks">
                   {sec.items.map((item, i) => {
-                    const k = key(sec.title, i), on = !!s.checklist[k];
+                    const k = key(sec.title, i), on = !!checked[k];
                     return (
                       <li key={k}>
                         <label className={"check" + (on ? " on" : "")}>
@@ -106,26 +141,27 @@ export default function Care() {
           <span>I vouch that I did the checklist for this shift.</span>
         </label>
         <div className="sig-preview">
-          {s.signatureImg[me] ? <img src={s.signatureImg[me]} alt="Saved signature" /> : <span className="muted small">No signature saved yet</span>}
+          {mine.signature_img ? <img src={mine.signature_img} alt="Saved signature" /> : <span className="muted small">No signature saved yet</span>}
           <span className="initials">{savedInit || "—"}</span>
         </div>
+        {err && <p className="error" role="alert">{err}</p>}
         <button className="btn primary big" onClick={sign}>Sign and Send</button>
         {last && (
           <div className="notice inline">
             <p>{last}</p>
-            <a className="btn secondary" href={smsLink(summary())}><IMsg /> Text Jodi the signed checklist</a>
+            <a className="btn secondary" href={smsLink(summary, srv.jodi_sms)}><IMsg /> Text Jodi the signed checklist</a>
           </div>
         )}
       </section>
 
-      {s.signatures.length > 0 && (
+      {mine.signatures.length > 0 && (
         <section className="card">
-          <div className="card-head"><h3>Signed history</h3><span className="chip soft">{s.signatures.length}</span></div>
+          <div className="card-head"><h3>My signed history</h3><span className="chip soft">{mine.signatures.length}</span></div>
           <ul className="sig-history">
-            {[...s.signatures].reverse().slice(0, 20).map((r) => (
+            {mine.signatures.slice(0, 20).map((r) => (
               <li key={r.id}>
-                <div><strong>{r.caregiver}</strong> <span className="muted">· {r.initials}</span><br /><span className="small muted">{fmtDay(r.at)} {fmtTime(r.at)}{r.start ? ` · ${r.start}–${r.end}` : ""} · {r.done}/{r.total || TOTAL}</span></div>
-                {r.signature && <img src={r.signature} alt="" />}
+                <div><strong>{me}</strong> <span className="muted">· {r.initials}</span><br /><span className="small muted">{fmtDay(r.at)} {fmtTime(r.at)}{r.start_time ? ` · ${r.start_time}–${r.end_time}` : ""} · {r.done}/{r.total}</span></div>
+                {r.signature_img && <img src={r.signature_img} alt="" />}
               </li>
             ))}
           </ul>

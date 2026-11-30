@@ -1,43 +1,41 @@
 import { useState } from "react";
 import { TRAINING, type TrainingModule } from "../data";
-import { useStore, fmtDay } from "../store";
+import { useStore, fmtDay, act } from "../store";
 import { IFlame, IHeartPulse, ICheck, IChevron } from "../components/Icons";
 
 const PASS = 80;
 
 export default function Training() {
-  const [s, set] = useStore();
-  const me = s.caregiver;
-  const mine = s.training[me] || {};
+  const s = useStore();
+  const unlocked = !!s.server && !s.server.me.must_change;
+  const me = s.server?.me.name;
+  const [guest, setGuest] = useState<Record<string, { lessonsDone: number[]; quizScore?: number | null; passedAt?: string | null }>>({});
+  const mine: Record<string, { lessonsDone: number[]; quizScore?: number | null; passedAt?: string | null }> = unlocked ? (s.server!.mine.training as any) : guest;
   const [open, setOpen] = useState<{ mod: TrainingModule; lesson: number | "quiz" } | null>(null);
   const passed = TRAINING.filter((m) => (mine[m.id]?.quizScore ?? 0) >= PASS).length;
 
-  const markLesson = (mod: string, i: number) => set((x) => {
-    const t = { ...(x.training[me] || {}) };
-    const cur = t[mod] || { lessonsDone: [] };
-    t[mod] = { ...cur, lessonsDone: Array.from(new Set([...(cur.lessonsDone || []), i])) };
-    return { ...x, training: { ...x.training, [me]: t } };
-  });
-  const saveQuiz = (mod: string, score: number) => set((x) => {
-    const t = { ...(x.training[me] || {}) };
-    const cur = t[mod] || { lessonsDone: [] };
-    t[mod] = { ...cur, quizScore: Math.max(score, cur.quizScore ?? 0), passedAt: score >= PASS ? new Date().toISOString() : cur.passedAt };
-    return { ...x, training: { ...x.training, [me]: t } };
-  });
+  const markLesson = (mod: string, i: number) => {
+    if (unlocked) { act("training", { module: mod, lessons: [i] }).catch(() => {}); return; }
+    setGuest((g) => ({ ...g, [mod]: { ...(g[mod] || {}), lessonsDone: Array.from(new Set([...(g[mod]?.lessonsDone || []), i])) } }));
+  };
+  const saveQuiz = (mod: string, score: number) => {
+    if (unlocked) { act("training", { module: mod, lessons: [], score }).catch(() => {}); return; }
+    setGuest((g) => ({ ...g, [mod]: { ...(g[mod] || { lessonsDone: [] }), quizScore: Math.max(score, g[mod]?.quizScore ?? 0), passedAt: score >= PASS ? new Date().toISOString() : g[mod]?.passedAt } }));
+  };
 
   return (
     <div className="stack">
       <section className="card progress-card">
         <div className="ring" style={{ ["--p" as any]: Math.round((passed / TRAINING.length) * 100) }}><span>{passed}/{TRAINING.length}</span></div>
         <div>
-          <p className="eyebrow">Required Training · {me}</p>
+          <p className="eyebrow">Required Training{me ? ` · ${me}` : ""}</p>
           <h3 className="serif">{passed === TRAINING.length ? "All required training complete" : "Required for every caregiver"}</h3>
-          <p className="muted small">Lessons and quizzes stay in the app. Pass with {PASS} percent.</p>
+          <p className="muted small">Lessons and quizzes stay in the app. Pass with {PASS} percent.{unlocked ? "" : " Unlock on Home to save your progress."}</p>
         </div>
       </section>
 
       {TRAINING.map((mod) => {
-        const p = mine[mod.id] || { lessonsDone: [] };
+        const p = mine[mod.id] || { lessonsDone: [] as number[] };
         const ld = p.lessonsDone?.length || 0;
         const ok = (p.quizScore ?? 0) >= PASS;
         const Icon = mod.id === "cpr" ? IHeartPulse : IFlame;
