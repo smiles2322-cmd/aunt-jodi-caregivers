@@ -37,7 +37,7 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div className="brand">
-          <img src="/icons/icon.svg" alt="" width={34} height={34} />
+          <img src="/icons/caring-hands.svg" alt="" width={34} height={34} />
           <div>
             <p className="eyebrow">Aunt Jodi's Caregivers</p>
             <h1 className="serif">{tab.title}</h1>
