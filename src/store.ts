@@ -1,73 +1,94 @@
 import { useCallback, useEffect, useState } from "react";
 
-export type ClockRecord = { id: string; name: string; inAt: string; outAt?: string; inPos?: string; outPos?: string; via?: "button" | "geo" };
-export type LogEntry = { at: string; who: string; text: string };
-export type Signed = {
-  id: string; caregiver: string; initials: string; signature?: string; date: string;
-  start: string; end: string; at: string; done: number; total: number; checked: string[];
+// ---------- server data shapes ----------
+export type ClockRec = { id: string; in_at: string; out_at: string | null; in_pos?: string; out_pos?: string; via: string };
+export type Signed = { id: string; initials: string; signature_img: string; shift_date: string; start_time: string; end_time: string; at: string; done: number; total: number; checked: string[] };
+export type TrainingRec = Record<string, { lessonsDone: number[]; quizScore: number | null; passedAt: string | null }>;
+export type Person = {
+  name: string; clock: ClockRec[]; notes: string; log: { at: string; text: string }[]; checklist: Record<string, boolean>;
+  initials: string; signature_img: string; signatures: Signed[]; training: TrainingRec;
+  has_pin?: boolean; pin_temp?: boolean; role?: string;
 };
+export type Server = {
+  me: { name: string; role: "admin" | "caregiver"; must_change: boolean };
+  mine: Person; phones: { name: string; phone: string }[]; jodi_sms: string;
+  on_now: { name: string; in_at: string; via: string }[]; team?: Person[];
+};
+export type Status = { caregivers: { name: string; role: string; has_pin: boolean }[]; admin_ready: boolean };
 export type HomeSpot = { lat: number; lon: number; radius: number; setAt: string };
-export type Training = Record<string, { lessonsDone: number[]; quizScore?: number; passedAt?: string }>;
+export type Local = { lastName?: string; home?: HomeSpot; geoAuto: boolean };
 
-export type State = {
-  caregiver: string;
-  clock: ClockRecord[];
-  notes: Record<string, string>;
-  log: LogEntry[];
-  checklist: Record<string, boolean>;
-  initials: Record<string, string>;
-  signatureImg: Record<string, string>;
-  signatures: Signed[];
-  training: Record<string, Training>;
-  home?: HomeSpot;
-  geoAuto: boolean;
-};
+type Store = { status: Status | null; server: Server | null; loading: boolean; offline: boolean; local: Local };
 
-const KEY = "ajc-state-v2";
-const LEGACY = "ajc-state"; // original single-file app
+const LKEY = "ajc-device-v3"; // device settings only (no personal records)
+// Remove data left on this device by older, unprotected versions of the app.
+try { localStorage.removeItem("ajc-state"); localStorage.removeItem("ajc-state-v2"); } catch { /* */ }
+const loadLocal = (): Local => { try { return { geoAuto: false, ...JSON.parse(localStorage.getItem(LKEY) || "{}") }; } catch { return { geoAuto: false }; } };
 
-const blank = (): State => ({
-  caregiver: "Tammy", clock: [], notes: {}, log: [], checklist: {}, initials: {}, signatureImg: {},
-  signatures: [], training: {}, geoAuto: false,
-});
-
-function load(): State {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return { ...blank(), ...JSON.parse(raw) };
-    // Carry over data from the original app on this device, if any.
-    const old = JSON.parse(localStorage.getItem(LEGACY) || "null");
-    if (old) {
-      const s = blank();
-      if (old.caregiver) s.caregiver = old.caregiver;
-      if (old.notes) s.notes[s.caregiver] = old.notes;
-      if (old.initials) s.initials[s.caregiver] = old.initials;
-      if (Array.isArray(old.signatures))
-        s.signatures = old.signatures.map((r: any, i: number) => ({
-          id: "legacy-" + i, caregiver: r.caregiver, initials: r.initials, date: r.date, start: r.start || "", end: r.end || "",
-          at: r.timestamp || new Date().toISOString(), done: 0, total: 0, checked: [],
-        }));
-      return s;
-    }
-  } catch { /* ignore */ }
-  return blank();
-}
-
-let state: State = load();
+let store: Store = { status: null, server: null, loading: true, offline: false, local: loadLocal() };
 const subs = new Set<() => void>();
-export function getState() { return state; }
-export function setState(fn: (s: State) => State) {
-  state = fn(state);
-  localStorage.setItem(KEY, JSON.stringify(state));
-  subs.forEach((f) => f());
+const emit = () => subs.forEach((f) => f());
+export const getStore = () => store;
+function patch(p: Partial<Store>) { store = { ...store, ...p }; emit(); }
+export function setLocal(fn: (l: Local) => Local) {
+  const local = fn(store.local); localStorage.setItem(LKEY, JSON.stringify(local)); patch({ local });
 }
-export function useStore(): [State, typeof setState] {
+export function useStore(): Store {
   const [, force] = useState(0);
-  const rerender = useCallback(() => force((n) => n + 1), []);
-  useEffect(() => { subs.add(rerender); return () => { subs.delete(rerender); }; }, [rerender]);
-  return [state, setState];
+  const r = useCallback(() => force((n) => n + 1), []);
+  useEffect(() => { subs.add(r); return () => { subs.delete(r); }; }, [r]);
+  return store;
 }
-export function resetAll() { localStorage.removeItem(KEY); localStorage.removeItem(LEGACY); state = blank(); subs.forEach((f) => f()); }
-export const uid = () => Math.random().toString(36).slice(2, 10);
+
+// ---------- API ----------
+export class ApiError extends Error {
+  code: string; status: number;
+  constructor(code: string, status: number) { super(code); this.code = code; this.status = status; }
+}
+export async function api<T = any>(action: string, body?: unknown, query = ""): Promise<T> {
+  const r = await fetch(`/api/${action}${query}`, body === undefined
+    ? { credentials: "same-origin", cache: "no-store" }
+    : { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-AJC": "1" }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (r.status === 401 && action !== "login" && action !== "setup") patch({ server: null });
+    throw new ApiError(data.error || "error", r.status);
+  }
+  return data as T;
+}
+export async function refreshStatus() {
+  try { patch({ status: await api<Status>("status"), offline: false }); } catch { patch({ offline: true }); }
+}
+export async function refresh() {
+  try { patch({ server: await api<Server>("state"), loading: false }); }
+  catch (e) { patch({ server: null, loading: false }); if (!(e instanceof ApiError)) patch({ offline: true }); }
+}
+export async function login(name: string, pin: string) {
+  const r = await api<{ name: string; must_change: boolean }>("login", { name, pin });
+  setLocal((l) => ({ ...l, lastName: name }));
+  await refresh(); return r;
+}
+export async function setupAdmin(phone: string, pin: string) {
+  await api("setup", { phone, pin }); await refreshStatus(); await refresh();
+}
+export async function lock() {
+  try { await api("logout", {}); } catch { /* */ }
+  patch({ server: null }); refreshStatus();
+}
+/** Call a write endpoint, then reload this caregiver's state from the server. */
+export async function act(action: string, body: unknown) {
+  const r = await api(action, body); await refresh(); return r;
+}
+export function boot() { refreshStatus(); refresh(); }
+
+// ---------- formatting ----------
 export const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 export const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+export const ERR: Record<string, string> = {
+  bad_pin: "That PIN didn't match. Try again.", locked: "Too many tries. This name is locked for 15 minutes.",
+  no_pin: "No PIN yet. Ask Jodi to set a temporary PIN for you.", pin_format: "Use 4 to 6 digits.",
+  bad_confirm: "That isn't Jodi's mobile number on file.", already_setup: "Jodi's PIN is already set.",
+  forbidden: "You can only change your own records.", unauthorized: "Please unlock with your PIN again.",
+  already_in: "You're already clocked in.", not_in: "You're not clocked in.", no_initials: "Please save initials first.",
+};
+export const errText = (e: unknown) => (e instanceof ApiError ? ERR[e.code] || "Something went wrong. Try again." : "Can't reach the server. Check your connection.");

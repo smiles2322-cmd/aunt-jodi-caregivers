@@ -1,24 +1,8 @@
-// Content restored verbatim from the original Aunt Jodi's Caregivers app
-// (Vercel deployment dpl_EcQDMNy7ipDyDrpLxNs52QSeHkr2). See
-// /workspace/apps/aunt-jodi-caregivers-notes/inventory.md. Do not invent
-// phone numbers, verses, or care details here.
+// Content restored verbatim from the original Aunt Jodi's Caregivers app.
+// Do not invent verses or care details here.
 
-export type Caregiver = { name: string; role?: string; phone: string };
-
-export const JODI_SMS = "+12816676302";
-
-export const CAREGIVERS: Caregiver[] = [
-  { name: "Jodi", role: "admin", phone: "+12816676302" },
-  { name: "Noemi", phone: "+18328974767" },
-  // PLACEHOLDER: no phone number for Tammy in the original. Add it here to show a call link.
-  { name: "Tammy", phone: "" },
-  { name: "Sharon", phone: "+19793138587" },
-  { name: "Sandi", phone: "+18328121888" },
-  { name: "Becky", phone: "+13468209311" },
-  { name: "Grace", phone: "+19795297293" },
-  { name: "Bekah", phone: "+12816913153" },
-  { name: "Keith", phone: "+17139095151" },
-];
+// Caregiver names, roles and phone numbers are NOT in the app bundle. They live in the
+// private database and are only sent to a caregiver after they unlock with their PIN.
 
 export type ChecklistSection = { id: string; title: string; items: string[] };
 
@@ -176,3 +160,5 @@ export const TRAINING: TrainingModule[] = [
 ];
 
 export const QUICK_ACTIONS = ["Call us first", "Bed workout", "Vitals", "Medicines", "Meals and snacks", "Request days off", "Add signature"];
+
+export const CHECKLIST_TOTAL = CHECKLIST_SECTIONS.reduce((n, s) => n + s.items.length, 0);
