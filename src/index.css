@@ -252,3 +252,24 @@ textarea:focus, input:focus { border-color: var(--clay); box-shadow: 0 0 0 4px r
 input[type="tel"], input[type="password"] { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: #FFFEFB; outline: none; font-size: 16px; margin-bottom: 8px; }
 .pin-hidden[type="password"] { min-height: 0; padding: 0; border: 0; margin: 0; }
 .error { color: #A33A2A; background: #FBE7E1; border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
+
+/* ---- Forum topics ---- */
+.topic-tabs { display: grid; grid-template-columns: 1.25fr 1.2fr .85fr; gap: 4px; padding: 4px; background: var(--sand); border-radius: 18px; }
+.topic-tab { min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 4px 6px; border: 0; border-radius: 14px; background: transparent; font: 600 13px/1.15 var(--sans); color: var(--mute); text-align: center; }
+.topic-tab svg { flex: none; }
+.topic-tab.active { background: var(--espresso); color: #FFF6EA; box-shadow: var(--shadow); }
+.topic-head h3 { margin: 2px 0 6px; font-size: 22px; line-height: 1.2; }
+.topic-head .notice-text { display: flex; gap: 8px; align-items: flex-start; }
+.jodi-msg { background: linear-gradient(160deg, #FFF6EA, var(--clay-soft)); border: 1px solid #EBCDB8; }
+.jodi-msg.empty { background: var(--paper); border-style: dashed; }
+.posts { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.post { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; background: #FFFEFB; }
+.post.pinned { border-color: #E2BFA6; background: #FFF8F0; }
+.post-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.post-meta .avatar { width: 28px; height: 28px; font-size: 13px; }
+.post-body { margin: 8px 0; white-space: pre-wrap; line-height: 1.5; color: var(--ink); }
+.post-actions { display: flex; gap: 16px; flex-wrap: wrap; }
+.replies { list-style: none; margin: 6px 0 8px; padding: 0 0 0 14px; border-left: 2px solid var(--sand); display: grid; gap: 8px; }
+.replies .post-body { margin: 4px 0; font-size: 14.5px; }
+.reply-box { margin-top: 10px; display: grid; gap: 8px; }
+.reply-box textarea { min-height: 80px; }

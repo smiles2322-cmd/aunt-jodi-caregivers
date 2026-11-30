@@ -7,7 +7,11 @@ call links, the full caregiver checklist with signature, daily inspiration, and 
   then Clock in / Clock out, shift updates (type or speak), quick shift taps, On now, call links, arrival/departure
   tracking, and a Lock / switch caregiver button. Jodi (admin) also gets the Team panel: everyone's records + PIN resets.
 - **Care**: 7-section, 39-item checklist, initials + drawn signature, Sign and Send, signed history.
-- **Forum**: animated daily inspiration (Remotion Player) + all Bible verses and encouragement.
+- **Forum**: three topics.
+  - *Daily inspiration* (public): animated daily inspiration (Remotion Player) + all 13 Bible verses and encouragements.
+  - *Prayer requests* and *The app (Technical issues, Q&A, suggestions, etc.)* (care team only, after unlocking):
+    posts and replies stored in the private database, always attributed to the unlocked caregiver. Jodi (admin) can
+    pin her message to the top of Prayer requests and delete any post; others can delete their own.
 - **Training**: Adult First Aid, CPR, and AED · Home Fire Safety and Evacuation (lessons + quiz, pass at 80%).
 - **Menu**: change my PIN, export my data, lock, home spot settings, Add to Home Screen help.
 
@@ -17,7 +21,7 @@ Jodi using `sms:<Jodi's number>&body=…` (the number comes from the server only
 Send; a web app cannot send a text silently, and iPhone only shares location while the app is open.
 
 ## Privacy and data
-The app itself is public: Forum and Training open for anyone. Personal records are private per caregiver.
+The app itself is public: Forum daily inspiration and Training are open for anyone. Personal records are private per caregiver.
 
 - Data lives in a private Supabase Postgres project. Every table has row-level security forced on with no
   policies and no grants to the public roles, so tables cannot be read directly.
