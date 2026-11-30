@@ -215,3 +215,40 @@ textarea:focus, input:focus { border-color: var(--clay); box-shadow: 0 0 0 4px r
 }
 .lessons button .num.done svg { color: #fff; }
 .sheet > div > .eyebrow:first-child { padding-right: 44px; }
+
+/* ---- Per-caregiver PIN unlock ---- */
+.who.unlocked, .who.locked { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px 4px 4px; border-radius: 99px; background: var(--paper); border: 1px solid var(--line); color: var(--espresso); font-weight: 600; font-size: 14px; min-height: 44px; }
+.who.locked { padding: 0 14px; color: var(--clay-deep); }
+.who.unlocked .avatar { width: 34px; height: 34px; font-size: 15px; }
+.who-name { max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lock-btn { margin-top: 14px; display: inline-flex; align-items: center; gap: 7px; background: rgba(255,246,234,.12); color: #FFF6EA; border: 1px solid rgba(255,246,234,.28); border-radius: 99px; min-height: 40px; padding: 0 14px; font: 600 13.5px var(--sans); }
+.unlock .pills { margin: 12px 0 4px; }
+.setup { margin-top: 12px; display: grid; gap: 10px; }
+.pinpad-wrap { margin: 14px 0 6px; display: grid; justify-items: center; gap: 10px; position: relative; }
+.pin-dots { display: flex; gap: 12px; }
+.pin-dots span { width: 14px; height: 14px; border-radius: 99px; border: 2px solid var(--taupe); }
+.pin-dots span.on { background: var(--espresso); border-color: var(--espresso); }
+.pin-hidden { position: absolute; opacity: 0; pointer-events: none; height: 1px; width: 1px; }
+.pinpad { display: grid; grid-template-columns: repeat(3, 72px); gap: 12px; }
+.pinpad .key { height: 60px; border-radius: 99px; border: 1px solid var(--line); background: var(--paper); font: 600 24px var(--sans); color: var(--espresso); box-shadow: var(--shadow); }
+.pinpad .key:active { background: var(--clay-soft); }
+.pinpad .key.back { font-size: 20px; background: transparent; box-shadow: none; border-color: transparent; }
+.center { text-align: center; }
+.notice-text { background: var(--clay-soft); border-radius: 14px; padding: 12px 14px; color: var(--cedar); font-size: 14.5px; line-height: 1.45; }
+.ok-text { color: var(--ok); }
+.locked-list { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
+.locked-list li { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--sand); font-weight: 600; color: var(--cedar); }
+.history summary { cursor: pointer; font-weight: 600; color: var(--clay-deep); margin-top: 10px; }
+.history ul, .mini { padding-left: 18px; margin: 8px 0; font-size: 14px; color: var(--mute); line-height: 1.5; }
+.team .card-head h3 { display: inline-flex; align-items: center; gap: 8px; }
+.member { border-top: 1px solid var(--line); }
+.member-head { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 0; border: 0; background: none; text-align: left; color: var(--ink); font: inherit; }
+.member-name { flex: 1; line-height: 1.35; }
+.member-body { padding: 0 0 14px; }
+.member-body .eyebrow { margin: 12px 0 4px; }
+.notes-view { white-space: pre-wrap; background: var(--sand); border-radius: 12px; padding: 10px 12px; }
+.pin-row { display: flex; gap: 8px; }
+.pin-row input { flex: 1; }
+input[type="tel"], input[type="password"] { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: #FFFEFB; outline: none; font-size: 16px; margin-bottom: 8px; }
+.pin-hidden[type="password"] { min-height: 0; padding: 0; border: 0; margin: 0; }
+.error { color: #A33A2A; background: #FBE7E1; border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; }

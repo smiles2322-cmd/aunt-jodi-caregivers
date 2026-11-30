@@ -17,3 +17,5 @@ export const IBook = (p: SVGProps<SVGSVGElement>) => <svg {...base(p)}><path d="
 export const IShield = (p: SVGProps<SVGSVGElement>) => <svg {...base(p)}><path d="M12 3.5 19 6v5.5c0 4.3-3 7.7-7 9-4-1.3-7-4.7-7-9V6Z"/><path d="m9 12 2 2 4-4"/></svg>;
 export const IFlame = (p: SVGProps<SVGSVGElement>) => <svg {...base(p)}><path d="M12 21c-3.6 0-6-2.4-6-5.7 0-3.7 3.2-5.6 3.6-9.8 2.6 1.6 4.2 4 4.4 6.1.8-.8 1.3-1.8 1.4-3 1.7 1.6 2.6 4 2.6 6.4 0 3.6-2.4 6-6 6Z"/></svg>;
 export const IHeartPulse = (p: SVGProps<SVGSVGElement>) => <svg {...base(p)}><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/><path d="M5 12h3.5l1.5-2.5 2 5 1.5-2.5H19"/></svg>;
+export const ILock = (p: SVGProps<SVGSVGElement>) => <svg {...base(p)}><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>;
+export const IUsers = (p: SVGProps<SVGSVGElement>) => <svg {...base(p)}><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.6c2.3.1 4.1 1.6 4.8 4.1"/></svg>;
