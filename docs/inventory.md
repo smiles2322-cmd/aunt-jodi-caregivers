@@ -8,26 +8,29 @@
 - Compared against every other deployment (12 more) and GitHub main `17c5310` (`deployments/*.html`).
   All later versions are subsets of the oldest one. The only text not in the oldest is one encouragement line
   from GitHub main 17c5310 / current live: "You are doing holy work. Every hour you show up is a gift of love." (kept).
-- Box search (/workspace, /home/box, /cursor/stores) for "Aunt Jodi", "aunt-jodi", "Noemi", "2816676302",
+- Box search (/workspace, /home/box, /cursor/stores) for "Aunt Jodi", "aunt-jodi", "Noemi", "[redacted]",
   "Jodi", "caregiver", "hospice": no other copies (only unrelated matches).
 - GitHub repo history: 2 commits only (0ccf192 README, 17c5310 stripped 53-line index.html with 1 checklist section).
 
 ## Sections / pages (original)
 Home · Care · Forum · Training · Menu (bottom nav, 5 tabs)
 
-## Caregivers + phone numbers (9) — verbatim
+## Caregivers (9)
+
+Phone numbers were removed from git for privacy. They live only in the private Supabase database
+(table `caregivers`, not readable by the public) and are sent only to unlocked caregivers.
 | Name | Role | Phone |
 |---|---|---|
-| Jodi | admin | +12816676302 |
-| Noemi | | +18328974767 |
+| Jodi | admin | [redacted] |
+| Noemi | | [redacted] |
 | Tammy | | (none in original) |
-| Sharon | | +19793138587 |
-| Sandi | | +18328121888 |
-| Becky | | +13468209311 |
-| Grace | | +19795297293 |
-| Bekah | | +12816913153 |
-| Keith | | +17139095151 |
-Default selected caregiver in original: Tammy. SMS target: sms:+12816676302 (Jodi).
+| Sharon | | [redacted] |
+| Sandi | | [redacted] |
+| Becky | | [redacted] |
+| Grace | | [redacted] |
+| Bekah | | [redacted] |
+| Keith | | [redacted] |
+Default selected caregiver in original: Tammy. SMS target: sms:[redacted] (Jodi).
 
 ## Home (original)
 - "Who is writing" caregiver pills (name · role)
@@ -40,7 +43,7 @@ Default selected caregiver in original: Tammy. SMS target: sms:+12816676302 (Jod
 - On now: list of open clock-ins, else "No one clocked in"
 - Quick actions (7): Call us first · Bed workout · Vitals · Medicines · Meals and snacks · Request days off · Add signature
   (original: Add signature → Care page; others: alert "<action> — noted for this shift.")
-- On clock in/out: geolocation (8 s timeout) then sms:+12816676302 body "<name> arrived|departed for Aunt Jodi at <time> (near lat, lon)" / "(location not available)"
+- On clock in/out: geolocation (8 s timeout) then sms:[redacted] body "<name> arrived|departed for Aunt Jodi at <time> (near lat, lon)" / "(location not available)"
 
 ## Care (original)
 - "Sign and add initials": "Do this once. Then the checklist can be signed with one tap." Initials input, "Save signature and initials"

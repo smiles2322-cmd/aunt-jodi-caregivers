@@ -1,3 +1,4 @@
+<!-- Reference copy of the original single-file app. Phone numbers redacted for privacy; real numbers live in the private database. Not deployed. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -216,15 +217,15 @@ textarea { min-height: 6rem; resize: vertical; }
 </nav>
 <script>
 const CAREGIVERS = [
-  { name: "Jodi", role: "admin", phone: "+12816676302" },
-  { name: "Noemi", phone: "+18328974767" },
+  { name: "Jodi", role: "admin", phone: "[redacted]" },
+  { name: "Noemi", phone: "[redacted]" },
   { name: "Tammy", phone: "" },
-  { name: "Sharon", phone: "+19793138587" },
-  { name: "Sandi", phone: "+18328121888" },
-  { name: "Becky", phone: "+13468209311" },
-  { name: "Grace", phone: "+19795297293" },
-  { name: "Bekah", phone: "+12816913153" },
-  { name: "Keith", phone: "+17139095151" }
+  { name: "Sharon", phone: "[redacted]" },
+  { name: "Sandi", phone: "[redacted]" },
+  { name: "Becky", phone: "[redacted]" },
+  { name: "Grace", phone: "[redacted]" },
+  { name: "Bekah", phone: "[redacted]" },
+  { name: "Keith", phone: "[redacted]" }
 ];
 const CHECKLIST_SECTIONS = [
   {
@@ -453,7 +454,7 @@ async function notifyJodi(event, time) {
   }
   const action = event === "arrive" ? "arrived" : "departed";
   const body = encodeURIComponent(`${state.caregiver} ${action} for Aunt Jodi at ${time}${locationNote}.`);
-  const smsUrl = `sms:+12816676302?body=${body}`;
+  const smsUrl = `sms:[redacted]?body=${body}`;
   window.location.href = smsUrl;
 }
 function saveNotes() {
