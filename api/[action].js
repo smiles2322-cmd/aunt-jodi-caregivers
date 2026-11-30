@@ -7,7 +7,7 @@ const KEY = process.env.SUPABASE_ANON_KEY;
 const COOKIE = "ajc_session";
 const WEEK = 7 * 24 * 3600;
 
-const STATUS = { unauthorized: 401, bad_pin: 401, no_pin: 401, forbidden: 403, must_change: 403, locked: 429, already_setup: 409, bad_confirm: 403 };
+const STATUS = { unauthorized: 401, bad_pin: 401, no_pin: 401, forbidden: 403, must_change: 403, locked: 429, already_setup: 409, bad_confirm: 403, not_found: 404, bad_input: 400 };
 
 async function rpc(fn, args) {
   const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
@@ -28,6 +28,7 @@ function setCookie(res, token, maxAge) {
   res.setHeader("Set-Cookie", `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`);
 }
 function send(res, status, body) { res.status(status).json(body); }
+const uuid = (v) => (typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v) ? v : null);
 const target = (v) => (typeof v === "string" && v ? v : null);
 
 export default async function handler(req, res) {
@@ -76,6 +77,10 @@ export default async function handler(req, res) {
       case "training": return send(res, 200, await rpc("ajc_training", { ...t, p_module: String(b.module || ""), p_lessons: Array.isArray(b.lessons) ? b.lessons.map(Number).filter(Number.isInteger) : [], p_score: b.score == null ? null : Number(b.score), p_target: target(b.caregiver) }));
       case "change-pin": return send(res, 200, await rpc("ajc_change_pin", { ...t, p_old: String(b.old || ""), p_new: String(b.pin || "") }));
       case "admin-pin": return send(res, 200, await rpc("ajc_admin_set_pin", { ...t, p_target: String(b.target || ""), p_pin: String(b.pin || "") }));
+      case "GET forum": return send(res, 200, await rpc("ajc_forum_list", { ...t, p_topic: String(req.query.topic || "") }));
+      case "forum-post": return send(res, 200, await rpc("ajc_forum_post", { ...t, p_topic: String(b.topic || ""), p_body: String(b.body || ""), p_parent: uuid(b.parent), p_target: target(b.caregiver) }));
+      case "forum-delete": return send(res, 200, await rpc("ajc_forum_delete", { ...t, p_id: uuid(b.id) }));
+      case "forum-pin": return send(res, 200, await rpc("ajc_forum_pin", { ...t, p_id: uuid(b.id), p_pinned: !!b.pinned }));
       default: return send(res, 404, { error: "not_found" });
     }
   } catch (e) {

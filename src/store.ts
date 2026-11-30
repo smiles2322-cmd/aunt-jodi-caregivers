@@ -89,6 +89,7 @@ export const ERR: Record<string, string> = {
   no_pin: "No PIN yet. Ask Jodi to set a temporary PIN for you.", pin_format: "Use 4 to 6 digits.",
   bad_confirm: "That isn't Jodi's mobile number on file.", already_setup: "Jodi's PIN is already set.",
   forbidden: "You can only change your own records.", unauthorized: "Please unlock with your PIN again.",
+  must_change: "Please choose your own PIN first.", bad_input: "Please write 1 to 2,000 characters.", not_found: "That post was removed.",
   already_in: "You're already clocked in.", not_in: "You're not clocked in.", no_initials: "Please save initials first.",
 };
 export const errText = (e: unknown) => (e instanceof ApiError ? ERR[e.code] || "Something went wrong. Try again." : "Can't reach the server. Check your connection.");
