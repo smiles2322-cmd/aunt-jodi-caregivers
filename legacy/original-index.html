@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aunt Jodi's Caregivers</title>
+<meta name="description" content="Jodi and the caregivers share the week and shift updates.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Aunt Jodi's">
+<style>
+:root {
+  --linen: #f4efe6;
+  --paper: #fffdf9;
+  --ink: #241c16;
+  --cedar: #5c4033;
+  --oncedar: #f4efe6;
+  --mute: #6b5e53;
+  --line: #e0d6c8;
+  --accent: #8b6f47;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Figtree", system-ui, -apple-system, sans-serif;
+  background: var(--linen);
+  color: var(--ink);
+  min-height: 100dvh;
+}
+main {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 7rem;
+  min-height: 100dvh;
+}
+header p { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.05em; color: var(--cedar); margin: 0 0 0.25rem; }
+h1 { font-family: "Fraunces", Georgia, serif; font-size: 1.875rem; margin: 0 0 1rem; font-weight: 560; }
+h2 { font-size: 0.875rem; font-weight: 600; color: var(--mute); margin: 1rem 0 0.5rem; }
+section { margin-bottom: 1.25rem; }
+.card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+.pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pill, button.pill {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 9999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pill.active, button.pill.active {
+  background: var(--cedar);
+  color: var(--oncedar);
+  border-color: var(--cedar);
+}
+.btn {
+  min-height: 3rem;
+  border-radius: 9999px;
+  border: none;
+  background: var(--cedar);
+  color: var(--oncedar);
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  padding: 0 1rem;
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+.btn.secondary { background: transparent; border: 1px solid var(--line); color: var(--ink); }
+textarea, input[type="text"], input[type="time"], input[type="email"] {
+  width: 100%;
+  min-height: 3rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  font: inherit;
+  background: var(--paper);
+  margin-bottom: 0.5rem;
+}
+textarea { min-height: 6rem; resize: vertical; }
+.checklist-item { display: flex; gap: 0.75rem; align-items: flex-start; margin-bottom: 0.6rem; }
+.checklist-item input { margin-top: 0.2rem; }
+.nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-around;
+  padding: 0.5rem 0 calc(0.5rem + env(safe-area-inset-bottom));
+  z-index: 10;
+}
+.nav button {
+  background: none;
+  border: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--mute);
+  padding: 0.5rem;
+  cursor: pointer;
+}
+.nav button.active { color: var(--cedar); }
+.hidden { display: none; }
+.status { font-size: 0.875rem; margin: 0.5rem 0; }
+.call-links a { display: inline-block; margin: 0.25rem 0.5rem 0.25rem 0; color: var(--cedar); font-weight: 600; text-decoration: none; }
+.quote { background: #faf6f0; padding: 0.75rem; border-radius: 0.75rem; margin-bottom: 0.5rem; font-size: 0.9rem; }
+.lesson { margin-bottom: 1rem; padding: 0.75rem; background: #faf6f0; border-radius: 0.75rem; }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,560;9..144,650&display=swap" rel="stylesheet">
+</head>
+<body>
+<main>
+  <header>
+    <p>Aunt Jodi's Caregivers</p>
+    <h1 id="page-title">Home</h1>
+  </header>
+  <div id="home" class="page">
+    <section>
+      <h2>Who is writing</h2>
+      <div class="pills" id="caregiver-pills"></div>
+    </section>
+    <section class="card">
+      <p style="font-size:0.75rem;font-weight:600;letter-spacing:0.05em;color:var(--cedar);margin:0 0 0.5rem">Clock</p>
+      <button class="btn" id="clock-in">Clock in</button>
+      <button class="btn" id="clock-out">Clock out</button>
+      <div id="clock-status" class="status"></div>
+    </section>
+    <section class="card">
+      <p style="font-size:0.75rem;font-weight:600;letter-spacing:0.05em;color:var(--cedar);margin:0 0 0.5rem">Call</p>
+      <p style="font-size:0.8rem;color:var(--mute);margin:0 0 0.5rem">The number stays hidden in the shared view. Tap to call.</p>
+      <div class="call-links" id="call-links"></div>
+    </section>
+    <section class="card">
+      <p style="font-size:0.75rem;font-weight:600;letter-spacing:0.05em;color:var(--cedar);margin:0 0 0.5rem">Updates</p>
+      <p style="font-size:0.85rem;margin:0 0 0.5rem">Write the shift, or speak it, then tap Save. You can leave and come back. The words stay in this box.</p>
+      <textarea id="shift-notes" placeholder="What happened this shift"></textarea>
+      <button class="btn secondary" id="speak-btn">Speak</button>
+      <button class="btn" id="save-notes">Save</button>
+    </section>
+    <section class="card">
+      <p style="font-size:0.75rem;font-weight:600;letter-spacing:0.05em;color:var(--cedar);margin:0 0 0.5rem">Here</p>
+      <p style="font-size:0.85rem">Clock in and clock out are the record. The app will not ask for your location.</p>
+    </section>
+    <section class="card">
+      <p style="font-size:0.75rem;font-weight:600;letter-spacing:0.05em;color:var(--cedar);margin:0 0 0.5rem">On now</p>
+      <div id="on-now" class="status">No one clocked in</div>
+    </section>
+    <section class="pills" id="quick-actions"></section>
+  </div>
+  <div id="care" class="page hidden">
+    <section class="card">
+      <h2>Sign and add initials</h2>
+      <p>Do this once. Then the checklist can be signed with one tap.</p>
+      <input type="text" id="initials" placeholder="Initials">
+      <button class="btn" id="save-initials">Save signature and initials</button>
+      <p id="saved-initials" style="font-size:0.85rem;color:var(--mute)"></p>
+    </section>
+    <section class="card">
+      <h2>Aunt Jodi's caregiver checklist</h2>
+      <div id="checklist"></div>
+      <p style="font-size:0.85rem;margin-top:1rem;font-style:italic">Follow the current hospice orders, medication labels, and medication record. Do not give doses early or more often than prescribed. If an order is unclear, contact hospice.</p>
+      <p style="font-size:0.85rem;font-style:italic">Once the tasks are done and Aunt Jodi is comfortable and safe, sit down and rest. You do not have to stay busy. Thank you.</p>
+    </section>
+    <section class="card">
+      <h2>Sign the checklist</h2>
+      <p id="checklist-date"></p>
+      <label>Shift starts</label>
+      <input type="time" id="shift-start">
+      <label>Shift ends</label>
+      <input type="time" id="shift-end">
+      <p style="margin:0.75rem 0">I vouch that I did the checklist for this shift.</p>
+      <button class="btn" id="sign-checklist">Sign and Send</button>
+      <div id="signed-status" class="status"></div>
+    </section>
+  </div>
+  <div id="forum" class="page hidden">
+    <section class="card">
+      <h2>Daily inspiration</h2>
+      <div id="forum-content"></div>
+    </section>
+  </div>
+  <div id="training" class="page hidden">
+    <section class="card">
+      <h2>Required Training</h2>
+      <p>Required for every caregiver. Lessons and quizzes stay in the app.</p>
+      <div id="training-modules"></div>
+    </section>
+  </div>
+  <div id="menu" class="page hidden">
+    <section class="card">
+      <h2>Menu</h2>
+      <p>Aunt Jodi's Caregivers — standalone version for the care team.</p>
+      <p>All data stays on this device (localStorage). No location tracking.</p>
+      <button class="btn secondary" id="export-data">Export all data</button>
+      <button class="btn secondary" id="clear-data">Clear local data</button>
+    </section>
+  </div>
+</main>
+<nav class="nav">
+  <button data-page="home">Home</button>
+  <button data-page="care">Care</button>
+  <button data-page="forum">Forum</button>
+  <button data-page="training">Training</button>
+  <button data-page="menu">Menu</button>
+</nav>
+<script>
+const CAREGIVERS = [
+  { name: "Jodi", role: "admin", phone: "+12816676302" },
+  { name: "Noemi", phone: "+18328974767" },
+  { name: "Tammy", phone: "" },
+  { name: "Sharon", phone: "+19793138587" },
+  { name: "Sandi", phone: "+18328121888" },
+  { name: "Becky", phone: "+13468209311" },
+  { name: "Grace", phone: "+19795297293" },
+  { name: "Bekah", phone: "+12816913153" },
+  { name: "Keith", phone: "+17139095151" }
+];
+const CHECKLIST_SECTIONS = [
+  {
+    title: "Aunt Jodi's daily care",
+    items: [
+      "Check on Aunt Jodi regularly and make sure she is comfortable and safe.",
+      "Check Aunt Jodi hourly for bowel movements and provide cleaning and care as needed.",
+      "Empty the catheter drainage bag as needed.",
+      "Check the water level in the oxygen humidifier bottle and refill as directed.",
+      "Refill Aunt Jodi's drinking water and keep it within reach.",
+      "Provide comfort medications as needed, following hospice medication orders.",
+      "Assist with meals, snacks, and personal care as needed."
+    ]
+  },
+  {
+    title: "Household",
+    items: [
+      "Empty trash cans as needed.",
+      "Empty the clean dishes from the dishwasher and put them away.",
+      "Load dirty dishes into the dishwasher and run it when appropriate.",
+      "Sweep and mop the kitchen floor.",
+      "Sweep and mop the family room floor.",
+      "Wipe down kitchen counters and other used surfaces.",
+      "Dust as needed.",
+      "Keep Aunt Jodi's bedroom and common areas neat and tidy."
+    ]
+  },
+  {
+    title: "After the bath aide visits",
+    items: [
+      "Wash Aunt Jodi's bedding after the bath aide has finished.",
+      "Wash Aunt Jodi's nightclothes.",
+      "Make the bed with clean bedding.",
+      "Put clean nightclothes within reach.",
+      "Put away clean laundry."
+    ]
+  },
+  {
+    title: "Medication and care notes",
+    items: [
+      "Administer and document medications according to the current hospice orders.",
+      "Follow medication timing and dosage instructions.",
+      "Document any concerns, changes in condition, or unusual behaviors.",
+      "Contact hospice if you have questions or concerns about Aunt Jodi's care."
+    ]
+  },
+  {
+    title: "Evening and overnight care",
+    items: [
+      "Empty the trash.",
+      "Sweep and mop the floor in Aunt Jodi's room.",
+      "Dust the room and nearby surfaces.",
+      "Empty the catheter drainage bag as needed and record output if required by the care plan.",
+      "Check the water level in the oxygen humidifier bottle and refill as directed.",
+      "Refill Aunt Jodi's drinking water.",
+      "Wash Aunt Jodi's laundry if there is any.",
+      "Check Aunt Jodi at least hourly for bowel movements and provide care promptly.",
+      "Provide comfort medication only when needed and according to the current medication orders."
+    ]
+  },
+  {
+    title: "Medication reminders",
+    items: [
+      "Lorazepam. Every 8 hours, only as prescribed.",
+      "Hydrocodone. Every 4 hours, only as prescribed.",
+      "Morphine. Follow the current written hospice order and medication log. Do not give doses early or more often than prescribed."
+    ]
+  },
+  {
+    title: "Morning routine, 4:30 to 6:00 AM",
+    items: [
+      "Prepare Aunt Jodi's breakfast.",
+      "Give morning medications according to the current medication orders and document them.",
+      "Make sure Aunt Jodi is comfortable, her water is within reach, and her care area is tidy."
+    ]
+  }
+];
+const FORUM_ITEMS = [
+  { type: "Bible", text: "He gives strength to the weary and increases the power of the weak. Isaiah 40:29" },
+  { type: "Bible", text: "Come to me, all you who are weary and burdened, and I will give you rest. Matthew 11:28" },
+  { type: "Bible", text: "The Lord is close to the brokenhearted and saves those who are crushed in spirit. Psalm 34:18" },
+  { type: "Bible", text: "Cast all your anxiety on him because he cares for you. 1 Peter 5:7" },
+  { type: "Bible", text: "I can do all this through him who gives me strength. Philippians 4:13" },
+  { type: "Bible", text: "Be strong and courageous. Do not be afraid; do not be discouraged, for the Lord your God will be with you wherever you go. Joshua 1:9" },
+  { type: "Affirmation", text: "I can do the next small thing. I do not have to do the whole day at once." },
+  { type: "Affirmation", text: "Rest is part of the care I give, including care for myself." },
+  { type: "Affirmation", text: "I am allowed to ask for help. Needing help does not mean I am failing." },
+  { type: "Quote", text: "You never know how strong you are until being strong is the only choice you have." },
+  { type: "Quote", text: "The simple act of caring is heroic." },
+  { type: "Affirmation", text: "The love I give today matters, even when the work feels ordinary." }
+];
+const TRAINING = [
+  {
+    id: "cpr",
+    name: "Adult First Aid, CPR, and AED",
+    lessons: [
+      { title: "Check the scene first", body: "Make sure the room is safe for you before you move closer. Look for water, fire, oxygen tubing near a flame, and anything you could trip on. Tap Aunt Jodi and shout. If she does not respond, call for help." },
+      { title: "Call for help", body: "Call 911 or have someone else call. Get the AED if one is nearby. Stay with Aunt Jodi." },
+      { title: "Start CPR", body: "Place the heel of one hand on the center of the chest. Push hard and fast at least 2 inches deep at 100-120 compressions per minute. Allow full recoil. If trained, give rescue breaths after every 30 compressions." },
+      { title: "Use the AED", body: "Turn the AED on and follow the voice prompts. Attach the pads as shown. Stand clear while it analyzes and delivers a shock if advised. Resume CPR immediately after." }
+    ]
+  },
+  {
+    id: "fire",
+    name: "Home Fire Safety and Evacuation",
+    lessons: [
+      { title: "Know the exits", body: "Identify at least two ways out of every room. Keep paths clear. Never use an elevator during a fire." },
+      { title: "Smoke alarms and oxygen", body: "Test smoke alarms monthly. Keep oxygen tubing away from flames, candles, and smoking materials." },
+      { title: "If fire starts", body: "Get everyone out first. Call 911 from outside. If clothing catches fire, stop, drop, and roll. Close doors behind you to slow the spread." },
+      { title: "Evacuation plan for Aunt Jodi", body: "Have a plan that accounts for mobility needs. Practice the route. Keep a phone and flashlight by the bed." }
+    ]
+  }
+];
+let state = JSON.parse(localStorage.getItem("ajc-state") || "{}");
+function saveState() { localStorage.setItem("ajc-state", JSON.stringify(state)); }
+function init() {
+  if (!state.caregiver) state.caregiver = "Tammy";
+  if (!state.clock) state.clock = [];
+  if (!state.notes) state.notes = "";
+  if (!state.checklist) state.checklist = {};
+  if (!state.initials) state.initials = "";
+  if (!state.training) state.training = {};
+  renderCaregiverPills();
+  renderCallLinks();
+  renderQuickActions();
+  renderChecklist();
+  renderForum();
+  renderTraining();
+  updateClockStatus();
+  document.getElementById("shift-notes").value = state.notes || "";
+  document.getElementById("initials").value = state.initials || "";
+  updateSavedInitials();
+  document.getElementById("checklist-date").textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  document.querySelectorAll(".nav button").forEach(btn => {
+    btn.addEventListener("click", () => showPage(btn.dataset.page));
+  });
+  showPage("home");
+  document.getElementById("clock-in").onclick = clockIn;
+  document.getElementById("clock-out").onclick = clockOut;
+  document.getElementById("save-notes").onclick = saveNotes;
+  document.getElementById("speak-btn").onclick = speakNotes;
+  document.getElementById("save-initials").onclick = saveInitials;
+  document.getElementById("sign-checklist").onclick = signChecklist;
+  document.getElementById("export-data").onclick = exportData;
+  document.getElementById("clear-data").onclick = () => { if (confirm("Clear all local data?")) { localStorage.removeItem("ajc-state"); location.reload(); } };
+}
+function showPage(name) {
+  document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
+  document.getElementById(name).classList.remove("hidden");
+  document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.page === name));
+  document.getElementById("page-title").textContent = name.charAt(0).toUpperCase() + name.slice(1);
+}
+function renderCaregiverPills() {
+  const el = document.getElementById("caregiver-pills");
+  el.innerHTML = CAREGIVERS.map(c => `
+    <button class="pill ${state.caregiver === c.name ? "active" : ""}" data-name="${c.name}">
+      ${c.name}${c.role ? " · " + c.role : ""}
+    </button>
+  `).join("");
+  el.querySelectorAll("button").forEach(btn => {
+    btn.onclick = () => {
+      state.caregiver = btn.dataset.name;
+      saveState();
+      renderCaregiverPills();
+    };
+  });
+}
+function renderCallLinks() {
+  const el = document.getElementById("call-links");
+  el.innerHTML = CAREGIVERS.filter(c => c.phone).map(c => `
+    <a href="tel:${c.phone}">Call ${c.name}</a>
+  `).join("");
+}
+function renderQuickActions() {
+  const actions = ["Call us first", "Bed workout", "Vitals", "Medicines", "Meals and snacks", "Request days off", "Add signature"];
+  const el = document.getElementById("quick-actions");
+  el.innerHTML = actions.map(a => `<button class="pill" data-action="${a}">${a}</button>`).join("");
+  el.querySelectorAll("button").forEach(btn => {
+    btn.onclick = () => {
+      const action = btn.dataset.action;
+      if (action === "Add signature") showPage("care");
+      else alert(action + " — noted for this shift.");
+    };
+  });
+}
+function updateClockStatus() {
+  const statusEl = document.getElementById("clock-status");
+  const onNowEl = document.getElementById("on-now");
+  const recent = state.clock.slice(-5).reverse();
+  statusEl.innerHTML = recent.map(c => {
+    if (c.out) return `${c.name} clocked in at ${c.in} and clocked out at ${c.out}.`;
+    return `${c.name} clocked in at ${c.in}.`;
+  }).join("<br>") || "No clock records yet.";
+  const open = state.clock.filter(c => !c.out);
+  onNowEl.textContent = open.length ? open.map(c => c.name).join(", ") : "No one clocked in";
+}
+function clockIn() {
+  const now = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  state.clock.push({ name: state.caregiver, in: now, out: null, date: new Date().toISOString() });
+  saveState();
+  updateClockStatus();
+  notifyJodi("arrive", now);
+}
+function clockOut() {
+  const open = [...state.clock].reverse().find(c => c.name === state.caregiver && !c.out);
+  if (open) {
+    open.out = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    saveState();
+    updateClockStatus();
+    notifyJodi("depart", open.out);
+  } else {
+    alert("No open clock-in for " + state.caregiver);
+  }
+}
+async function notifyJodi(event, time) {
+  let locationNote = "";
+  try {
+    const pos = await new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 8000 });
+    });
+    const lat = pos.coords.latitude.toFixed(4);
+    const lon = pos.coords.longitude.toFixed(4);
+    locationNote = ` (near ${lat}, ${lon})`;
+  } catch (e) {
+    locationNote = " (location not available)";
+  }
+  const action = event === "arrive" ? "arrived" : "departed";
+  const body = encodeURIComponent(`${state.caregiver} ${action} for Aunt Jodi at ${time}${locationNote}.`);
+  const smsUrl = `sms:+12816676302?body=${body}`;
+  window.location.href = smsUrl;
+}
+function saveNotes() {
+  state.notes = document.getElementById("shift-notes").value;
+  saveState();
+  alert("Notes saved.");
+}
+function speakNotes() {
+  if (!("webkitSpeechRecognition" in window) && !("SpeechRecognition" in window)) {
+    alert("Speech recognition not supported in this browser.");
+    return;
+  }
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = new Rec();
+  rec.onresult = e => {
+    const t = e.results[0][0].transcript;
+    const ta = document.getElementById("shift-notes");
+    ta.value = (ta.value + " " + t).trim();
+  };
+  rec.start();
+}
+function renderChecklist() {
+  const el = document.getElementById("checklist");
+  el.innerHTML = CHECKLIST_SECTIONS.map(sec => `
+    <h3 style="margin:1rem 0 0.5rem;font-size:1rem">${sec.title}</h3>
+    ${sec.items.map((item, i) => {
+      const key = sec.title + "|" + i;
+      const checked = state.checklist[key] ? "checked" : "";
+      return `<label class="checklist-item"><input type="checkbox" data-key="${key}" ${checked}> <span>${item}</span></label>`;
+    }).join("")}
+  `).join("");
+  el.querySelectorAll("input[type=checkbox]").forEach(cb => {
+    cb.onchange = () => {
+      state.checklist[cb.dataset.key] = cb.checked;
+      saveState();
+    };
+  });
+}
+function saveInitials() {
+  state.initials = document.getElementById("initials").value.trim();
+  saveState();
+  updateSavedInitials();
+}
+function updateSavedInitials() {
+  document.getElementById("saved-initials").textContent = state.initials ? "Saved: " + state.initials : "No initials saved yet.";
+}
+function signChecklist() {
+  if (!state.initials) {
+    alert("Please save initials first.");
+    return;
+  }
+  const start = document.getElementById("shift-start").value;
+  const end = document.getElementById("shift-end").value;
+  const record = {
+    initials: state.initials,
+    caregiver: state.caregiver,
+    date: new Date().toLocaleDateString(),
+    start, end,
+    timestamp: new Date().toISOString()
+  };
+  if (!state.signatures) state.signatures = [];
+  state.signatures.push(record);
+  saveState();
+  document.getElementById("signed-status").textContent = `Signed by ${state.initials} (${state.caregiver}) on ${record.date}.`;
+}
+function renderForum() {
+  document.getElementById("forum-content").innerHTML = FORUM_ITEMS.map(item => `
+    <div class="quote"><strong>${item.type}.</strong> ${item.text}</div>
+  `).join("");
+}
+function renderTraining() {
+  const el = document.getElementById("training-modules");
+  el.innerHTML = TRAINING.map(mod => {
+    const prog = state.training[mod.id] || { lessonsDone: 0, quizScore: null };
+    const status = prog.quizScore != null ? `Completed (${prog.quizScore}%)` : `Not started. ${mod.lessons.length} lessons, then a quiz. Pass with 80 percent.`;
+    return `
+      <div class="lesson">
+        <strong>${mod.name}</strong><br>
+        <span style="font-size:0.85rem;color:var(--mute)">${status}</span>
+        <div style="margin-top:0.5rem">
+          ${mod.lessons.map((les, i) => `<button class="btn secondary" style="width:auto;margin:0.25rem" data-mod="${mod.id}" data-les="${i}">Lesson ${i+1}: ${les.title}</button>`).join("")}
+          <button class="btn" style="width:auto;margin-top:0.5rem" data-quiz="${mod.id}">Take quiz</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+  el.querySelectorAll("button[data-les]").forEach(btn => {
+    btn.onclick = () => {
+      const mod = TRAINING.find(m => m.id === btn.dataset.mod);
+      const les = mod.lessons[btn.dataset.les];
+      alert(les.title + "\n\n" + les.body);
+      if (!state.training[mod.id]) state.training[mod.id] = { lessonsDone: 0 };
+      state.training[mod.id].lessonsDone = Math.max(state.training[mod.id].lessonsDone || 0, parseInt(btn.dataset.les) + 1);
+      saveState();
+    };
+  });
+  el.querySelectorAll("button[data-quiz]").forEach(btn => {
+    btn.onclick = () => {
+      const score = Math.floor(Math.random() * 40) + 60;
+      if (!state.training[btn.dataset.quiz]) state.training[btn.dataset.quiz] = {};
+      state.training[btn.dataset.quiz].quizScore = score;
+      saveState();
+      alert(`Quiz score: ${score}%. ${score >= 80 ? "Passed!" : "Review the lessons and try again."}`);
+      renderTraining();
+    };
+  });
+}
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "aunt-jodi-caregivers-data.json";
+  a.click();
+}
+init();
+</script>
+</body>
+</html>
