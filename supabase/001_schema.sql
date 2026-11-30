@@ -313,3 +313,13 @@ grant execute on function public.ajc_status(), public.ajc_setup_admin(text,text)
   public.ajc_clock(text,text,text,text,text), public.ajc_save_notes(text,text,text), public.ajc_log(text,text,text),
   public.ajc_set_checklist(text,jsonb,text), public.ajc_save_profile(text,text,text,text), public.ajc_sign(text,text,text,text,int,text),
   public.ajc_training(text,text,int[],int,text) to anon;
+-- Hardening from Supabase security advisor
+alter function public._ajc_err(text) set search_path = public, extensions;
+alter function public._ajc_check_pin(text) set search_path = public, extensions;
+alter function public._ajc_self(public.caregivers, text) set search_path = public, extensions;
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and p.proname like 'ajc\_%' loop
+    execute format('revoke execute on function %s from authenticated, public', f.sig);
+  end loop;
+end $$;
