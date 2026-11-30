@@ -1,5 +1,4 @@
-import { getState, setState, uid, fmtTime } from "./store";
-import { smsLink } from "./sms";
+import { getStore, act, fmtTime } from "./store";
 
 export type Fix = { lat: number; lon: number; acc: number; at: number };
 let last: Fix | null = null;
@@ -20,7 +19,7 @@ export function distanceM(aLat: number, aLon: number, bLat: number, bLon: number
 
 export function where(f: Fix | null = last): string {
   if (!f) return " (location not available)";
-  const home = getState().home;
+  const home = getStore().local.home;
   if (home) {
     const d = Math.round(distanceM(f.lat, f.lon, home.lat, home.lon));
     if (d <= home.radius) return ` (at Aunt Jodi's home, near ${f.lat.toFixed(4)}, ${f.lon.toFixed(4)})`;
@@ -32,7 +31,6 @@ export function where(f: Fix | null = last): string {
 export function message(who: string, kind: "arrive" | "depart", iso: string, f: Fix | null = last) {
   return `${who} ${kind === "arrive" ? "arrived" : "departed"} for Aunt Jodi at ${fmtTime(iso)}${where(f)}.`;
 }
-export const messageLink = (who: string, kind: "arrive" | "depart", iso: string) => smsLink(message(who, kind, iso));
 
 export function getFix(timeout = 8000): Promise<Fix | null> {
   return new Promise((res) => {
@@ -51,14 +49,16 @@ export function startWatch() {
     (p) => {
       last = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() };
       emit({ kind: "fix", fix: last });
-      const s = getState();
-      if (!s.home) return;
-      const d = distanceM(last.lat, last.lon, s.home.lat, s.home.lon);
-      // hysteresis so GPS jitter at the edge doesn't flap
-      const nowInside = inside === null ? d <= s.home.radius : inside ? d <= s.home.radius * 1.5 : d <= s.home.radius;
+      const s = getStore();
+      if (!s.local.home || !s.server) return; // only while a caregiver is unlocked
+      const d = distanceM(last.lat, last.lon, s.local.home.lat, s.local.home.lon);
+      const r = s.local.home.radius;
+      const nowInside = inside === null ? d <= r : inside ? d <= r * 1.5 : d <= r;
       if (inside !== null && nowInside !== inside) {
         const kind = nowInside ? "arrive" : "depart";
-        autoClock(kind);
+        const open = s.server.mine.clock.some((c) => !c.out_at);
+        if ((kind === "arrive" && !open) || (kind === "depart" && open))
+          act("clock", { kind: kind === "arrive" ? "in" : "out", pos: where(), via: "geo" }).catch(() => {});
         emit({ kind, fix: last });
       }
       inside = nowInside;
@@ -68,16 +68,3 @@ export function startWatch() {
   );
 }
 export function stopWatch() { if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null; inside = null; }
-
-function autoClock(kind: "arrive" | "depart") {
-  const now = new Date().toISOString();
-  setState((s) => {
-    const who = s.caregiver;
-    if (kind === "arrive") {
-      if (s.clock.some((c) => c.name === who && !c.outAt)) return s;
-      return { ...s, clock: [...s.clock, { id: uid(), name: who, inAt: now, inPos: where(), via: "geo" }] };
-    }
-    const clock = s.clock.map((c) => (c.name === who && !c.outAt ? { ...c, outAt: now, outPos: where(), via: "geo" as const } : c));
-    return { ...s, clock };
-  });
-}

@@ -3,8 +3,8 @@ import Home from "./pages/Home";
 import Care from "./pages/Care";
 import Training from "./pages/Training";
 import Menu from "./pages/Menu";
-import { IHome, ICare, IForum, ITraining, IMenu } from "./components/Icons";
-import { useStore } from "./store";
+import { IHome, ICare, IForum, ITraining, IMenu, ILock } from "./components/Icons";
+import { useStore, boot, lock } from "./store";
 
 const Forum = lazy(() => import("./pages/Forum"));
 
@@ -23,7 +23,8 @@ const initial = () => {
 
 export default function App() {
   const [page, setPage] = useState<string>(initial);
-  const [s] = useStore();
+  const s = useStore();
+  useEffect(() => { boot(); }, []);
   useEffect(() => {
     const on = () => setPage(initial());
     addEventListener("hashchange", on);
@@ -31,7 +32,8 @@ export default function App() {
   }, []);
   const go = (p: string) => { location.hash = p; setPage(p); window.scrollTo({ top: 0 }); };
   const tab = TABS.find((t) => t.id === page)!;
-  const onShift = s.clock.some((c) => !c.outAt);
+  const me = s.server?.me.name;
+  const onShift = !!s.server?.mine.clock.some((c) => !c.out_at);
 
   return (
     <div className="app">
@@ -43,10 +45,16 @@ export default function App() {
             <h1 className="serif">{tab.title}</h1>
           </div>
         </div>
-        <button className="who" onClick={() => go("home")} aria-label="Caregiver">
-          <span className="avatar">{s.caregiver[0]}</span>
-          {onShift && <span className="dot" />}
-        </button>
+        {me ? (
+          <button className="who unlocked" onClick={() => { if (confirm(`Lock and switch caregiver? (${me})`)) { lock(); go("home"); } }} aria-label={`Unlocked as ${me}. Lock or switch caregiver`}>
+            <span className="avatar">{me[0]}</span><span className="who-name">{me}</span><ILock width={15} height={15} />
+            {onShift && <span className="dot" />}
+          </button>
+        ) : (
+          <button className="who locked" onClick={() => go("home")} aria-label="Locked. Unlock on Home">
+            <ILock width={16} height={16} /><span className="who-name">Unlock</span>
+          </button>
+        )}
       </header>
       <main key={page} className="page-anim">
         {page === "home" && <Home go={go} />}
