@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aunt Jodi's Caregivers</title>
+<style>
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#f8f6f3;color:#1c1917}
+main{max-width:28rem;margin:0 auto;padding:1.25rem 1rem 7rem}
+.card{background:#fff;border:1px solid #e7e5e4;border-radius:16px;padding:1.1rem;margin-bottom:.85rem}
+.btn{min-height:2.9rem;border-radius:12px;border:none;background:#44403c;color:#fff;font-weight:600;width:100%;margin-bottom:.5rem}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e7e5e4;display:flex;justify-content:space-around;padding:.4rem 0}
+.nav button{background:none;border:none;font-size:.7rem;font-weight:600;color:#78716c}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+<header><p style="font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#78716c;margin:0">Aunt Jodi's Caregivers</p><h1 id="page-title" style="font-size:1.75rem;margin:.2rem 0 1rem">Home</h1></header>
+<div id="home" class="page">
+<section class="card"><h2 style="font-size:.8rem;color:#78716c;margin:0 0 .6rem">Who is writing</h2><div id="caregiver-pills" style="display:flex;flex-wrap:wrap;gap:.45rem"></div></section>
+<section class="card"><button class="btn" id="clock-in">Clock in</button><button class="btn" id="clock-out">Clock out</button><div id="clock-status" style="font-size:.85rem;color:#78716c"></div></section>
+<section class="card"><h2 style="font-size:.8rem;color:#78716c;margin:0 0 .6rem">Call</h2><div id="call-links"></div></section>
+<section class="card"><h2 style="font-size:.8rem;color:#78716c;margin:0 0 .6rem">Shift notes</h2><textarea id="shift-notes" style="width:100%;min-height:5.5rem;border:1px solid #e7e5e4;border-radius:10px;padding:.7rem" placeholder="What happened this shift"></textarea><button class="btn" id="save-notes">Save notes</button></section>
+<section class="card"><h2 style="font-size:.8rem;color:#78716c;margin:0 0 .6rem">On now</h2><div id="on-now" style="font-size:.85rem;color:#78716c">No one clocked in</div></section>
+</div>
+<div id="care" class="page hidden"><section class="card"><h2 style="font-size:.8rem;color:#78716c">Care checklist</h2><div id="checklist"></div></section></div>
+<div id="forum" class="page hidden"><section class="card"><h2 style="font-size:.8rem;color:#78716c">Daily inspiration</h2><div id="forum-content"></div></section></div>
+<div id="training" class="page hidden"><section class="card"><h2 style="font-size:.8rem;color:#78716c">Required training</h2><div id="training-modules"></div></section></div>
+</main>
+<nav class="nav"><button data-page="home">Home</button><button data-page="care">Care</button><button data-page="forum">Forum</button><button data-page="training">Training</button></nav>
+<script>
+const CAREGIVERS=[{name:"Jodi",role:"admin",phone:"+12816676302"},{name:"Noemi",phone:"+18328974767"},{name:"Tammy",phone:""},{name:"Sharon",phone:"+19793138587"},{name:"Sandi",phone:"+18328121888"},{name:"Becky",phone:"+13468209311"},{name:"Grace",phone:"+19795297293"},{name:"Bekah",phone:"+12816913153"},{name:"Keith",phone:"+17139095151"}];
+const CHECKLIST_SECTIONS=[{title:"Aunt Jodi's daily care",items:["Check on Aunt Jodi regularly and make sure she is comfortable and safe.","Check Aunt Jodi hourly for bowel movements and provide cleaning and care as needed.","Empty the catheter drainage bag as needed.","Check the water level in the oxygen humidifier bottle and refill as directed.","Refill Aunt Jodi's drinking water and keep it within reach.","Provide comfort medications as needed, following hospice medication orders.","Assist with meals, snacks, and personal care as needed."]}];
+const FORUM_ITEMS=[{type:"Bible",text:"He gives strength to the weary and increases the power of the weak. Isaiah 40:29"},{type:"Bible",text:"Come to me, all you who are weary and burdened, and I will give you rest. Matthew 11:28"},{type:"Inspiration",text:"You are doing holy work. Every hour you show up is a gift of love."}];
+let state={caregiver:"Jodi",clock:[],notes:"",checklist:{},initials:"",training:{},signatures:[]};
+function loadState(){const s=localStorage.getItem("auntJodiState");if(s)state=JSON.parse(s);}
+function saveState(){localStorage.setItem("auntJodiState",JSON.stringify(state));}
+function init(){loadState();renderCaregiverPills();renderCallLinks();renderChecklist();renderForum();updateClockStatus();document.getElementById("clock-in").onclick=clockIn;document.getElementById("clock-out").onclick=clockOut;document.getElementById("save-notes").onclick=saveNotes;document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));showPage("home");}
+function showPage(name){document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));document.getElementById(name).classList.remove("hidden");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("page-title").textContent=name.charAt(0).toUpperCase()+name.slice(1);}
+function renderCaregiverPills(){const el=document.getElementById("caregiver-pills");el.innerHTML=CAREGIVERS.map(c=>`<button style="min-height:2.4rem;padding:0 .9rem;border-radius:999px;border:1px solid #e7e5e4;background:${state.caregiver===c.name?'#44403c':'#fff'};color:${state.caregiver===c.name?'#fff':'#1c1917'};font-size:.82rem;font-weight:550" data-name="${c.name}">${c.name}${c.role?" · "+c.role:""}</button>`).join("");el.querySelectorAll("button").forEach(btn=>btn.onclick=()=>{state.caregiver=btn.dataset.name;saveState();renderCaregiverPills();});}
+function renderCallLinks(){document.getElementById("call-links").innerHTML=CAREGIVERS.filter(c=>c.phone).map(c=>`<a href="tel:${c.phone}" style="display:inline-block;margin:.2rem .6rem .2rem 0;color:#44403c;font-weight:600;text-decoration:none">Call ${c.name}</a>`).join("");}
+function updateClockStatus(){const statusEl=document.getElementById("clock-status");const onNowEl=document.getElementById("on-now");const recent=state.clock.slice(-5).reverse();statusEl.innerHTML=recent.map(c=>c.out?`${c.name} clocked in at ${c.in} and clocked out at ${c.out}.`:`${c.name} clocked in at ${c.in}.`).join("<br>")||"No clock records yet.";const open=state.clock.filter(c=>!c.out);onNowEl.textContent=open.length?open.map(c=>c.name).join(", "):"No one clocked in";}
+function clockIn(){const now=new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});state.clock.push({name:state.caregiver,in:now,out:null,date:new Date().toISOString()});saveState();updateClockStatus();notifyJodi("arrive",now);}
+function clockOut(){const open=[...state.clock].reverse().find(c=>c.name===state.caregiver&&!c.out);if(open){open.out=new Date().toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});saveState();updateClockStatus();notifyJodi("depart",open.out);}else alert("No open clock-in for "+state.caregiver);}
+async function notifyJodi(event,time){let locationNote="";try{const pos=await new Promise((resolve,reject)=>{navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:8000});});locationNote=` (near ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`;}catch(e){locationNote=" (location not available)";}const action=event==="arrive"?"arrived":"departed";const body=encodeURIComponent(`${state.caregiver} ${action} for Aunt Jodi at ${time}${locationNote}.`);window.location.href=`sms:+12816676302?body=${body}`;}
+function saveNotes(){state.notes=document.getElementById("shift-notes").value;saveState();alert("Notes saved.");}
+function renderChecklist(){document.getElementById("checklist").innerHTML=CHECKLIST_SECTIONS.map(sec=>`<h3 style="margin:1rem 0 .5rem;font-size:1rem">${sec.title}</h3>`+sec.items.map((item,i)=>{const key=sec.title+"|"+i;const checked=state.checklist[key]?"checked":"";return `<label style="display:flex;gap:.65rem;align-items:flex-start;margin-bottom:.55rem;font-size:.9rem"><input type="checkbox" data-key="${key}" ${checked}> <span>${item}</span></label>`;}).join("")).join("");document.querySelectorAll("input[type=checkbox]").forEach(cb=>cb.onchange=()=>{state.checklist[cb.dataset.key]=cb.checked;saveState();});}
+function renderForum(){document.getElementById("forum-content").innerHTML=FORUM_ITEMS.map(item=>`<div style="background:#f5f5f4;padding:.85rem 1rem;border-radius:12px;margin-bottom:.5rem;font-size:.9rem"><strong>${item.type}.</strong> ${item.text}</div>`).join("");}
+init();
+</script>
+</body>
+</html>
