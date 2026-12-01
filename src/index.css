@@ -431,3 +431,71 @@ input[type="tel"], input[type="password"] { width: 100%; min-height: 48px; borde
 .contact-admin { display: grid; gap: 8px; margin: 12px 0; }
 .contact-admin label { display: grid; gap: 4px; }
 .contact-admin input, .contact-admin select { font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(90, 60, 40, .2); background: #fff; }
+
+/* ---- Print Center (admin) ---- */
+.print-center .print-picks, .print-center .print-range { border: 0; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.print-center .print-picks label, .print-center .print-range label { display: flex; align-items: flex-start; gap: 8px; font-size: 15px; }
+.print-center .print-picks input, .print-center .print-range input { margin-top: 4px; }
+.print-center .print-sub { padding: 8px 0 4px 8px; border-left: 3px solid rgba(90, 60, 40, .15); display: grid; gap: 8px; }
+.print-center .print-actions { display: flex; gap: 16px; margin: 8px 0 0; }
+.print-center .print-go { margin-top: 14px; }
+.print-overlay { position: fixed; inset: 0; z-index: 80; background: #ece7e0; overflow: auto; padding: 16px 16px 40px; }
+.print-toolbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #ece7e0; padding: 8px 0 14px; }
+.print-doc { max-width: 740px; margin: 0 auto; background: #fff; color: #1a1410; padding: 36px 40px 48px; box-shadow: 0 8px 28px -16px rgba(26, 20, 16, .4); font: 12.5pt/1.45 "Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif; }
+.print-mast { border-bottom: 2px solid #1a1410; padding-bottom: 12px; margin-bottom: 22px; }
+.print-kicker { font: 650 11pt/1.3 var(--sans, system-ui, sans-serif); letter-spacing: .08em; text-transform: uppercase; margin: 0 0 4px; }
+.print-doc h1 { font-size: 22pt; line-height: 1.15; margin: 0 0 6px; color: #1a1410; font-weight: 700; }
+.print-doc h2 { font-size: 15pt; margin: 0 0 8px; padding-bottom: 4px; border-bottom: 1px solid #1a1410; break-after: avoid; color: #1a1410; }
+.print-doc h3 { font-size: 12.5pt; margin: 14px 0 6px; color: #1a1410; }
+.print-doc h4 { font-size: 11.5pt; margin: 10px 0 4px; color: #1a1410; }
+.print-sec { margin: 0 0 26px; break-before: page; }
+.print-sec:first-of-type { break-before: auto; }
+.print-lead { margin: 0 0 10px; color: #2a221c; }
+.print-note { font-size: 10.5pt; color: #2a221c; margin: 8px 0 0; }
+.print-block { margin-bottom: 16px; }
+.print-group, .print-card { break-inside: avoid; page-break-inside: avoid; }
+.print-card { border: 1px solid #d4cdc4; padding: 10px 12px; margin: 0 0 8px; background: #fff; }
+.print-card-k { font: 650 9.5pt/1.3 var(--sans, system-ui, sans-serif); letter-spacing: .04em; text-transform: uppercase; margin: 0 0 4px; color: #3a2f27; }
+.print-notes { white-space: pre-wrap; margin: 0; }
+.print-when { font-variant-numeric: tabular-nums; }
+.print-table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 11pt; }
+.print-table th, .print-table td { text-align: left; vertical-align: top; border-bottom: 1px solid #cfc7bd; padding: 5px 8px 5px 0; }
+.print-table th { font: 650 9pt/1.2 var(--sans, system-ui, sans-serif); text-transform: uppercase; letter-spacing: .04em; }
+.print-checks { list-style: none; padding: 0; margin: 0 0 10px; }
+.print-checks li { break-inside: avoid; padding: 3px 0; }
+.print-checks .box { font-size: 13pt; margin-right: 6px; }
+.print-tips { margin: 0 0 10px; padding-left: 1.2em; }
+.print-inspire { margin: 0 0 6px; break-inside: avoid; }
+.print-reply { margin: 6px 0 0 16px; font-size: 11pt; }
+.print-foot { margin-top: 28px; padding-top: 10px; border-top: 1px solid #cfc7bd; font-size: 9.5pt; color: #3a2f27; }
+
+@media print {
+  @page { size: letter; margin: 0.6in; }
+  html, body { background: #fff !important; }
+  body.print-mode .app, body.print-mode .print-toolbar, body.print-mode .print-center, body.print-mode .tabs, body.print-mode .top, body.print-mode nav { display: none !important; }
+  body.print-mode .print-overlay {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    background: #fff !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+  body.print-mode { overflow: visible !important; }
+  body.print-mode #print-root, body.print-mode .print-doc {
+    display: block !important;
+    position: static !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    color: #1a1410 !important;
+    font-size: 11pt;
+  }
+  .print-sec { break-before: page; }
+  .print-sec:first-of-type { break-before: auto; }
+  .print-card, .print-group, .print-checks li, tr { break-inside: avoid; page-break-inside: avoid; }
+  a[href]::after { content: none !important; }
+}
