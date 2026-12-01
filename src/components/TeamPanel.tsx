@@ -51,6 +51,7 @@ function Member({ p }: { p: Person }) {
           ) : <p className="small muted">None yet.</p>}
           <p className="eyebrow">Training</p>
           <ul className="mini">{TRAINING.map((m) => { const t = p.training[m.id]; return <li key={m.id}>{m.name}: {t?.quizScore != null ? `${t.quizScore}%${(t.quizScore ?? 0) >= 80 ? " · passed" : ""}` : `${t?.lessonsDone?.length || 0}/${m.lessons.length} lessons`}</li>; })}</ul>
+          <Contact p={p} />
           {!isMe && (
             <div className="pin-admin">
               <p className="eyebrow">{p.has_pin ? "Reset PIN" : "Set a temporary PIN"}</p>
@@ -64,6 +65,32 @@ function Member({ p }: { p: Person }) {
           {msg && <p className="small">{msg}</p>}
         </div>
       )}
+    </div>
+  );
+}
+
+const CARRIERS: [string, string][] = [["none", "Not set"], ["verizon", "Verizon"], ["tmobile", "T-Mobile"], ["mint", "Mint Mobile"], ["metro", "Metro by T-Mobile"],
+  ["uscellular", "US Cellular"], ["boost", "Boost Mobile"], ["cricket", "Cricket"], ["googlefi", "Google Fi"], ["att_unsupported", "AT&T (no email-to-text)"]];
+/** Jodi only: where automatic shift handoffs are emailed / texted (email-to-SMS gateway) for this person. */
+function Contact({ p }: { p: Person }) {
+  const [email, setEmail] = useState(p.email || ""); const [carrier, setCarrier] = useState(p.sms_carrier || "none");
+  const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
+  async function save() {
+    setBusy(true); setMsg("");
+    try { const r = await act("admin-contact", { target: p.name, email, carrier });
+      setMsg(`✓ Saved. Automatic handoffs go to ${p.name} by ${[r.email ? "email" : "", r.sms_gateway ? "text (email-to-SMS)" : ""].filter(Boolean).join(" and ") || "the app and lock-screen alerts only"}.`); }
+    catch (e) { setMsg(errText(e)); } finally { setBusy(false); }
+  }
+  return (
+    <div className="contact-admin">
+      <p className="eyebrow">Automatic handoff delivery</p>
+      <p className="small">Mobile: {p.phone || <span className="muted">none on file</span>} · Lock-screen alerts: {p.push_devices ? `on (${p.push_devices} device${p.push_devices > 1 ? "s" : ""})` : "not turned on yet"}</p>
+      <label className="small">Email<input type="email" autoComplete="off" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+      <label className="small">Mobile carrier (for text by email)<select value={carrier} onChange={(e) => setCarrier(e.target.value)}>{CARRIERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+      {carrier === "att_unsupported" && <p className="small muted">AT&T ended email-to-text in 2025. Use email and lock-screen alerts for this person.</p>}
+      {carrier === "verizon" && <p className="small muted">Verizon is retiring email-to-text by March 31, 2027. Add an email too.</p>}
+      <button className="btn secondary contact-save" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save contact"}</button>
+      {msg && <p className="small" role="status">{msg}</p>}
     </div>
   );
 }

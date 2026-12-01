@@ -5,6 +5,7 @@ import { getDraft, putDraft, clearDraft, draftOwners } from "../draft";
 import { ctLongDate, ctHM, ctYMD, fmtTimeZ } from "../tz";
 import ChicagoClock from "../components/ChicagoClock";
 import Handoffs from "../components/Handoffs";
+import PushAlerts from "../components/PushAlerts";
 import { getFix, lastFix, message, onGeo, startWatch, stopWatch, where } from "../geo";
 import { isIOS, smsGroupLink, smsLink } from "../sms";
 import { departText } from "../clockout";
@@ -217,6 +218,7 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
       {msg && <p className="error" role="alert">{msg}</p>}
 
       <Handoffs />
+      {!srv.me.must_change && <PushAlerts compact />}
 
       {pending && (
         <section className="card notice">

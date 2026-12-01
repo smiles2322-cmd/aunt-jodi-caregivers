@@ -4,6 +4,7 @@ import { isIOS } from "../sms";
 import { ChangePin } from "../components/Unlock";
 import { ILock } from "../components/Icons";
 import CalendarFeed from "../components/CalendarFeed";
+import PushAlerts from "../components/PushAlerts";
 
 export default function Menu() {
   const s = useStore();
@@ -32,6 +33,7 @@ export default function Menu() {
         ) : <p className="small muted">Locked. Unlock on Home to see your own records.</p>}
       </section>
       {srv && showPin && <ChangePin onDone={() => setShowPin(false)} />}
+      {srv && !srv.me.must_change && <PushAlerts />}
       {srv?.me.role === "admin" && !srv.me.must_change && <CalendarFeed />}
       <section className="card">
         <div className="card-head"><h3>Aunt Jodi's home spot</h3></div>

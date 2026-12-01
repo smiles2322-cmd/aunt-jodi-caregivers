@@ -422,3 +422,12 @@ input[type="tel"], input[type="password"] { width: 100%; min-height: 48px; borde
 .handoff-receipt p { margin: 0; }
 .med-status-list .med-documented { display: block; width: 100%; font-size: 13px; color: var(--muted, #6b5a4e); margin-top: 2px; }
 .med-status-list li { flex-wrap: wrap; }
+.handoff-paths { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 10px 0 0; }
+.handoff-paths li { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: rgba(120, 90, 70, .1); color: var(--muted, #6b5a4e); }
+.handoff-paths li.ok { background: #e3f1e6; color: #24613a; font-weight: 600; }
+.sms-backup { margin-top: 10px; }
+.push-alerts.compact { padding-top: 14px; padding-bottom: 14px; }
+.push-alerts .link { margin-top: 6px; }
+.contact-admin { display: grid; gap: 8px; margin: 12px 0; }
+.contact-admin label { display: grid; gap: 4px; }
+.contact-admin input, .contact-admin select { font: inherit; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(90, 60, 40, .2); background: #fff; }
