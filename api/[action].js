@@ -86,9 +86,10 @@ export function feedText(rows, now = Date.now()) {
   const ev = [];
   const foot = (r) => `\n\n— ${r.caregiver || "Caregiver"} · Aunt Jodi's Caregivers\nhttps://aunt-jodi-caregivers.vercel.app`;
   for (const r of rows) {
-    const at = new Date(r.at).getTime();
+    if (r.kind === "due") continue; // due reminders come from the alarm events below (with alerts)
+    const at = new Date(r.at).getTime(); const end = r.ends_at ? new Date(r.ends_at).getTime() : at + 5 * 60e3;
     ev.push(["BEGIN:VEVENT", `UID:ajc-${r.id}@aunt-jodi-caregivers.vercel.app`, `DTSTAMP:${z(now)}`, `LAST-MODIFIED:${z(r.updated_at || r.at)}`,
-      `DTSTART:${z(at)}`, `DTEND:${z(at + 5 * 60e3)}`, `SUMMARY:${icsEsc(r.title)}`, `DESCRIPTION:${icsEsc(r.body + foot(r))}`, "END:VEVENT"]);
+      `DTSTART:${z(at)}`, `DTEND:${z(end)}`, ...(r.recurrence ? [r.recurrence] : []), `SUMMARY:${icsEsc(r.title)}`, `DESCRIPTION:${icsEsc(r.body + foot(r))}`, "END:VEVENT"]);
   }
   // Upcoming med due times (latest dose of each schedule only) with alerts 5 min before and at the due time.
   const latest = {};

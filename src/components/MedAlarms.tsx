@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { api, errText, refresh, useStore, fmtTime, getStore } from "../store";
+import { api, errText, refresh, useStore, getStore } from "../store";
+import { fmtTimeZ as fmtTime } from "../tz"; // every med time shows Aunt Jodi's time with CST/CDT
 import Unlock from "./Unlock";
 import { gcalLink, APP_FOOT } from "../gcal";
 import { ILock } from "./Icons";
@@ -200,7 +201,10 @@ export function MedStatus({ open }: { open: () => void }) {
       <div className="card-head"><h3>Medicines</h3><span className={"chip " + (isArmed() ? "ok" : "soft")}>{isArmed() ? "Alarm armed" : "Alarm off"}</span></div>
       {items.length === 0 ? <p className="small muted">No doses logged yet.</p> : (
         <ul className="med-status-list">{items.map((d) => (
-          <li key={d.key} className={d.due.getTime() <= now ? "overdue" : ""}><strong>{MED_LABEL[d.med]}</strong><span>{dueText(d.due)} · {countdown(d.due, now)}</span></li>
+          <li key={d.key} className={d.due.getTime() <= now ? "overdue" : ""}>
+            <strong>Next: {MED_LABEL[d.med]}</strong><span>due {dueText(d.due)} · {countdown(d.due, now)}</span>
+            {d.last && <span className="med-documented">Last: {MED_LABEL[d.last.med]} at {fmtTime(d.last.at)}{d.last.by ? ` by ${d.last.by}` : ""}{d.last.source === "note" ? " (from shift notes)" : ""} · {d.every === 8 ? "every 8 h" : "4-hour rotation"}</span>}
+          </li>
         ))}</ul>
       )}
       <button className="btn secondary med-open" onClick={open}>Open Med Alarms</button>
