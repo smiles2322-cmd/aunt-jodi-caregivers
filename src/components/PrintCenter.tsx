@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { CHECKLIST_SECTIONS, CHECKLIST_TOTAL, CARE_NOTES, FORUM_ITEMS } from "../data";
 import { EXERCISES, EXERCISE_BASICS, MEALS, MEAL_TIPS, RECIPE_SECTIONS, todaysMenu } from "../recipes";
 import { localDay } from "../daily";
@@ -110,8 +111,8 @@ export default function PrintCenter() {
 
 function PrintPreview({ pick, data, onClose }: { pick: PickState; data: PrintData; onClose: () => void }) {
   const printed = stamp(data.printed_at);
-  return (
-    <div className="print-overlay" role="dialog" aria-label="Print preview">
+  return createPortal((
+    <div className="print-overlay" role="dialog" aria-modal="true" aria-label="Print preview">
       <div className="print-toolbar">
         <button type="button" className="btn primary" onClick={() => window.print()}>Print selected</button>
         <button type="button" className="btn secondary" onClick={onClose}>Close preview</button>
@@ -132,7 +133,7 @@ function PrintPreview({ pick, data, onClose }: { pick: PickState; data: PrintDat
         <footer className="print-foot">Aunt Jodi's Caregivers · printed {printed} · For the care team only</footer>
       </article>
     </div>
-  );
+  ), document.body);
 }
 
 function SchedSection({ rows }: { rows: PrintData["schedule"] }) {
