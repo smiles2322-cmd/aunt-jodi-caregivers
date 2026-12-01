@@ -276,7 +276,7 @@ input[type="tel"], input[type="password"] { width: 100%; min-height: 48px; borde
 
 /* ---- Care › Recipes ---- */
 .topic-tabs.two { grid-template-columns: 1fr 1fr; }
-.recipe-pills { margin: 0; display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 6px; }
+.recipe-pills { margin: 0; display: grid; grid-template-columns: 1fr 1.35fr; gap: 6px; }
 .recipe-pills .pill { min-width: 0; justify-content: center; padding: 6px 8px; min-height: 42px; font-size: 13px; line-height: 1.15; text-align: center; white-space: normal; }
 .recipe-head h3 { margin: 2px 0 6px; font-size: 22px; line-height: 1.2; }
 .safety { margin: 10px 0 0; background: var(--clay-soft); color: var(--cedar); border-radius: 14px; padding: 11px 13px; font-size: 14px; line-height: 1.45; font-weight: 500; }
@@ -288,3 +288,103 @@ input[type="tel"], input[type="password"] { width: 100%; min-height: 48px; borde
 .meals { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .meals li { display: grid; gap: 3px; padding: 11px 13px; border-radius: 14px; background: #FFFEFB; border: 1px solid var(--line); line-height: 1.4; }
 .meals li span { color: var(--mute); font-size: 14px; }
+
+/* ---- Forum topic board ---- */
+.topic-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.topic-list.locked { margin-top: 12px; }
+.topic-card { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; padding: 13px 14px; border-radius: 16px; border: 1px solid var(--line); background: #FFFEFB; color: var(--ink); font: inherit; }
+.topic-card > div { display: grid; gap: 3px; min-width: 0; }
+.topic-card strong { font-size: 15.5px; line-height: 1.3; }
+.topic-list.locked .topic-card { color: var(--mute); background: var(--sand); border-color: transparent; }
+.topic-sub { color: var(--clay-deep); font-weight: 600; }
+.topic-badges { display: inline-flex; align-items: center; gap: 6px; flex: none; color: var(--taupe); }
+.back-link { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; font-weight: 600; }
+.topic-head .btn { margin-top: 8px; }
+.new-topic .field { display: grid; gap: 6px; margin-bottom: 12px; font-weight: 600; font-size: 14px; color: var(--cedar); }
+.new-topic textarea { min-height: 100px; }
+
+/* ---------- Work schedule + clock-out group text ---------- */
+.schedule .up-next { background: #F3F7F2; border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; }
+.sched-days { display: grid; gap: 10px; }
+.sched-dayname { font-weight: 700; font-size: 14px; margin: 0 0 4px; }
+.sched-row { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: #FAF7F2; font-size: 14px; }
+.sched-row + .sched-row { margin-top: 4px; }
+.sched-row.me { background: #EAF2EC; }
+.sched-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sched-who { min-width: 0; overflow-wrap: anywhere; }
+.link.danger { color: #9A3B2A; }
+.sched-form { display: grid; gap: 10px; margin-top: 10px; }
+.sched-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sched-form .field { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.sched-form select, .sched-form input { font: inherit; font-size: 16px; padding: 10px; border-radius: 10px; border: 1px solid #D9D2C7; background: #fff; min-width: 0; width: 100%; box-sizing: border-box; }
+.sched-open { margin-top: 10px; width: 100%; }
+.sms-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.sms-why { margin: 4px 0 8px; }
+
+/* ---------- Today's menu ---------- */
+.today-menu { background: linear-gradient(160deg, #FFF8EC, #F1F6EE); border: 1px solid #E8DCC4; }
+.today-menu h3 { margin: 2px 0 4px; }
+.today-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; }
+.today-item { display: grid; gap: 3px; background: #fff; border-radius: 12px; padding: 10px 12px; box-shadow: 0 1px 0 rgba(0,0,0,.04); }
+.today-label { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6F8F6A; }
+.today-item span:last-child { font-size: 14px; color: #555; line-height: 1.45; }
+.lib-toggle { width: 100%; }
+.sched-how { margin: 0 0 10px; background: #FAF7F2; border-radius: 12px; padding: 8px 12px; }
+.sched-how summary { font-weight: 700; cursor: pointer; }
+.sched-how p { margin: 6px 0 0; line-height: 1.45; }
+
+/* ---------- Medication alarms ---------- */
+.topic-tabs.three { grid-template-columns: 1fr 1.15fr 1fr; }
+.med-arm-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.med-arm-btns .btn { flex: 1 1 auto; }
+.med-ics { width: 100%; }
+.med-limits { margin-top: 10px; background: #FAF7F2; border-radius: 12px; padding: 8px 12px; line-height: 1.45; }
+.warn { color: #8A5A12; background: #FFF4DD; border-radius: 10px; padding: 6px 10px; }
+.med-card.overdue { border: 2px solid #C0533A; }
+.med-next { background: #F3F7F2; border-radius: 12px; padding: 10px 12px; margin: 6px 0; }
+.med-card.overdue .med-next { background: #FBE7E1; }
+.med-next p { margin: 0; }
+.med-next-name { font-size: 20px; }
+.med-due { font-variant-numeric: tabular-nums; }
+.med-count { font-weight: 700; margin-left: 4px; }
+.med-card.overdue .med-count { color: #A33A2A; }
+.med-last { margin: 6px 0; }
+.med-give { display: grid; gap: 6px; margin-top: 8px; }
+.med-note, .med-note-text { font: inherit; font-size: 16px; padding: 10px; border-radius: 10px; border: 1px solid #D9D2C7; width: 100%; box-sizing: border-box; }
+.med-note-text { min-height: 70px; margin: 6px 0; }
+.med-found { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+.med-found li { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #FAF7F2; border-radius: 10px; padding: 8px 10px; }
+.btn.small { padding: 8px 12px; font-size: 14px; min-height: 0; }
+.med-found-notes { margin-top: 10px; background: #FFF8EC; border-radius: 12px; padding: 10px 12px; }
+.med-log { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: 14px; }
+.med-log li { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; }
+.med-log-time { font-variant-numeric: tabular-nums; color: #6B6B6B; white-space: nowrap; }
+.notice-inline { background: #EAF2EC; border-radius: 10px; padding: 8px 12px; }
+.med-status-list { list-style: none; padding: 0; margin: 4px 0 10px; display: grid; gap: 6px; }
+.med-status-list li { display: flex; justify-content: space-between; gap: 8px; background: #F3F7F2; border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+.med-status-list li.overdue { background: #FBE7E1; color: #8A2F1F; }
+.med-open { width: 100%; }
+.med-ring { position: fixed; z-index: 50; left: 10px; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 8px); background: #8A2F1F; color: #fff; border-radius: 16px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.3); animation: ring-pulse 1.2s ease-in-out infinite; }
+.med-ring p { margin: 0 0 8px; }
+.med-ring-row + .med-ring-row { border-top: 1px solid rgba(255,255,255,.25); padding-top: 8px; margin-top: 8px; }
+.med-ring-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.med-ring .btn.primary { background: #fff; color: #8A2F1F; }
+.med-ring .btn.secondary { background: rgba(255,255,255,.15); color: #fff; border-color: rgba(255,255,255,.4); }
+@keyframes ring-pulse { 50% { box-shadow: 0 10px 40px rgba(192,83,58,.7); } }
+@media (prefers-reduced-motion: reduce) { .med-ring { animation: none; } }
+.iphone-btns { display: grid; gap: 8px; }
+.iphone-btns .btn, .med-card .med-ics { width: 100%; text-align: center; box-sizing: border-box; }
+.med-card .med-ics { margin-top: 8px; }
+.reminder-text { white-space: pre-wrap; font: inherit; font-size: 13px; background: #FAF7F2; border-radius: 10px; padding: 8px 10px; margin: 0; user-select: all; -webkit-user-select: all; }
+.steps { margin: 6px 0 8px; padding-left: 20px; line-height: 1.45; }
+.steps li + li { margin-top: 4px; }
+.med-logged { position: fixed; z-index: 45; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); background: #23412F; color: #fff; border-radius: 16px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.3); display: grid; gap: 8px; }
+.med-logged p { margin: 0; }
+.med-logged .btn.primary { background: #fff; color: #23412F; text-align: center; }
+.med-logged-row { display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; }
+.med-logged .btn.secondary { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.35); text-align: center; font-size: 14px; }
+.med-logged .link { color: #fff; justify-self: end; }
+.med-insert { margin: 10px 0 4px; background: #F3F7F2; border-radius: 12px; padding: 8px 10px; }
+.med-insert p { margin: 0 0 6px; }
+.med-insert-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.med-insert-time { font: inherit; font-size: 16px; padding: 6px 8px; border-radius: 10px; border: 1px solid #D9D2C7; background: #fff; }

@@ -5,6 +5,7 @@ import Training from "./pages/Training";
 import Menu from "./pages/Menu";
 import { IHome, ICare, IForum, ITraining, IMenu, ILock } from "./components/Icons";
 import { useStore, boot, lock } from "./store";
+import { MedRinger, MedLogged } from "./components/MedAlarms";
 
 const Forum = lazy(() => import("./pages/Forum"));
 
@@ -56,6 +57,7 @@ export default function App() {
           </button>
         )}
       </header>
+      {s.server && !s.server.me.must_change && <><MedRinger /><MedLogged /></>}
       <main key={page} className="page-anim">
         {page === "home" && <Home go={go} />}
         {page === "care" && <Care />}
