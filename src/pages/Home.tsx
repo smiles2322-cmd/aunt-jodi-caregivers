@@ -17,6 +17,7 @@ import Unlock, { ChangePin } from "../components/Unlock";
 import TeamPanel from "../components/TeamPanel";
 import PrintCenter from "../components/PrintCenter";
 import TrainingPasses from "../components/TrainingPasses";
+import CompletedChecklists from "../components/CompletedChecklists";
 
 type Pending = { kind: "arrive" | "depart"; who: string; at: string; auto?: boolean; sched?: boolean };
 const ACK = "ajc-sched-ack";
@@ -338,7 +339,7 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
         <p className="small muted">iPhone only shares location while the app is open on screen. The home spot is saved on this phone only.</p>
       </section>
 
-      {srv.me.role === "admin" && <><TrainingPasses /><PrintCenter /><TeamPanel /></>}
+      {srv.me.role === "admin" && <><TrainingPasses /><CompletedChecklists /><PrintCenter /><TeamPanel /></>}
     </div>
   );
 }
