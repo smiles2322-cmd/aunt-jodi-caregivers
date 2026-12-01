@@ -56,7 +56,7 @@ declare r public.schedule; d date; st timestamptz; en timestamptz;
   t1 text; t2 text;
 begin
   if tg_op = 'DELETE' then
-    update cal_updates set deleted = true, updated_at = now() where source_key = 'shift:' || old.id; return old;
+    update cal_updates set deleted = true, updated_at = clock_timestamp() where source_key = 'shift:' || old.id; return old;
   end if;
   r := new;
   d := (now() at time zone 'America/Chicago')::date;
@@ -71,7 +71,7 @@ begin
       || E'\nThe app clocks ' || r.caregiver || ' in automatically at ' || t1 || ' and out at ' || t2 || '.'
       || E'\nAt clock-out, ' || r.caregiver || '''s saved shift update goes to Jodi and the next caregiver.')
   on conflict (source_key) do update set at = excluded.at, ends_at = excluded.ends_at, recurrence = excluded.recurrence,
-    caregiver = excluded.caregiver, title = excluded.title, body = excluded.body, deleted = false, updated_at = now();
+    caregiver = excluded.caregiver, title = excluded.title, body = excluded.body, deleted = false, updated_at = clock_timestamp();
   return new;
 end $$;
 drop trigger if exists ajc_cal_shift on public.schedule;

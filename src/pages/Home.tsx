@@ -278,7 +278,7 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
         {ok && (
           <div className="save-ok" role="status">
             <p><strong>✓ Saved to database at {fmtTime(ok.at)}</strong> · {ok.what}</p>
-            <p className="small">It stays in the box. Keep adding lines through your shift and tap Save again. Jodi{srv.next_up ? ` and ${srv.next_up.name}` : ""} get it when you clock out.</p>
+            <p className="small">It stays in the box. Keep adding lines through your shift and tap Save again. {srv.next_up ? `Jodi and ${srv.next_up.name} get` : "Jodi gets"} it when you clock out.</p>
           </div>
         )}
         <div className="med-insert" aria-label="Add a medicine to your note">
