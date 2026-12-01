@@ -91,6 +91,12 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
     if (a === "Add signature") return go("care");
     act("log", { text: a }).catch((e) => setMsg(errText(e)));
     if (a === "Call us first") callRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (a === "Bed workout" || a === "Meals and snacks") {
+      // Still logged above; also open the matching Recipes section under Care.
+      sessionStorage.setItem("ajc-care-view", "recipes");
+      sessionStorage.setItem("ajc-recipes-sec", a === "Bed workout" ? "exercise" : "lowgi");
+      setTimeout(() => go("care"), 350);
+    }
   }
   const recent = mine.clock.slice(0, 5);
   const todayLog = mine.log.filter((l) => new Date(l.at).toDateString() === new Date().toDateString());

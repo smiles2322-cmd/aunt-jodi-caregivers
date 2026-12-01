@@ -3,16 +3,33 @@ import { CARE_NOTES, CHECKLIST_SECTIONS, CHECKLIST_TOTAL as TOTAL } from "../dat
 import { useStore, act, api, refresh, fmtDay, fmtTime, errText } from "../store";
 import SignaturePad from "../components/SignaturePad";
 import Unlock from "../components/Unlock";
+import Recipes from "./Recipes";
 import { smsLink } from "../sms";
 import { ICheck, IChevron, IMsg, IPen, ILock } from "../components/Icons";
 
 const key = (sec: string, i: number) => `${sec}|${i}`;
 
+export const CARE_VIEW_KEY = "ajc-care-view";
+
 export default function Care() {
+  const [view, setView] = useState<"checklist" | "recipes">(() => (sessionStorage.getItem(CARE_VIEW_KEY) === "recipes" ? "recipes" : "checklist"));
+  const pick = (v: "checklist" | "recipes") => { setView(v); sessionStorage.setItem(CARE_VIEW_KEY, v); };
+  return (
+    <div className="stack">
+      <nav className="topic-tabs two" aria-label="Care sections">
+        <button className={"topic-tab" + (view === "checklist" ? " active" : "")} onClick={() => pick("checklist")} aria-current={view === "checklist" ? "page" : undefined}>Checklist</button>
+        <button className={"topic-tab" + (view === "recipes" ? " active" : "")} onClick={() => pick("recipes")} aria-current={view === "recipes" ? "page" : undefined}>Recipes</button>
+      </nav>
+      {view === "recipes" ? <Recipes /> : <Checklist />}
+    </div>
+  );
+}
+
+function Checklist() {
   const s = useStore();
   if (!s.server || s.server.me.must_change) {
     return (
-      <div className="stack">
+      <>
         <section className="card">
           <div className="card-head"><h3>Aunt Jodi's caregiver checklist</h3><span className="chip soft"><ILock width={13} height={13} /> Locked</span></div>
           <p className="muted">Unlock with your PIN to open your checklist, sign it, and see your history.</p>
@@ -20,7 +37,7 @@ export default function Care() {
           <p className="small muted">{CHECKLIST_SECTIONS.length} sections · {TOTAL} tasks</p>
         </section>
         {!s.server && <Unlock compact />}
-      </div>
+      </>
     );
   }
   return <CareUnlocked />;
@@ -73,7 +90,7 @@ function CareUnlocked() {
   const summary = latest ? `${me} (${latest.initials}) signed Aunt Jodi's checklist on ${latest.shift_date}${latest.start_time ? `, shift ${latest.start_time}–${latest.end_time}` : ""}: ${latest.done} of ${latest.total} tasks done.` : "";
 
   return (
-    <div className="stack">
+    <>
       <section className="card progress-card">
         <div className="ring" style={{ ["--p" as any]: pct }}><span>{pct}%</span></div>
         <div>
@@ -167,6 +184,6 @@ function CareUnlocked() {
           </ul>
         </section>
       )}
-    </div>
+    </>
   );
 }
