@@ -8,15 +8,17 @@ export type Person = {
   name: string; clock: ClockRec[]; notes: string; log: { at: string; text: string }[]; checklist: Record<string, boolean>;
   initials: string; signature_img: string; signatures: Signed[]; training: TrainingRec;
   has_pin?: boolean; pin_temp?: boolean; role?: string;
+  phone?: string; email?: string | null; sms_carrier?: string; push_devices?: number;
 };
 export type Server = {
   me: { name: string; role: "admin" | "caregiver"; must_change: boolean };
   mine: Person; phones: { name: string; phone: string }[]; jodi_sms: string;
   on_now: { name: string; in_at: string; via: string }[]; team?: Person[];
   next_up?: NextUp | null;
-  handoffs?: { received: Handoff[]; sent: { to: string | null; at: string; auto: boolean }[] };
+  handoffs?: { received: Handoff[]; sent: { to: string | null; at: string; auto: boolean; paths?: HandoffPaths }[] };
 };
-export type Handoff = { id: string; from: string; to: string | null; at: string; auto: boolean; notes: string; quick: string | null };
+export type HandoffPaths = { in_app: boolean; push: Record<string, string>; text_email: Record<string, string>; calendar: string | null };
+export type Handoff = { id: string; from: string; to: string | null; at: string; auto: boolean; notes: string; quick: string | null; paths?: HandoffPaths };
 export type NextUp = { name: string; label: string; weekday: number; start: string; end: string; at: string; phone: string | null };
 export type Shift = { id: string; weekday: number; start: string; end: string; label: string; caregiver: string };
 export type Status = { caregivers: { name: string; role: string; has_pin: boolean }[]; admin_ready: boolean };
