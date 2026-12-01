@@ -17,10 +17,10 @@ type PickState = {
   schedule: boolean;
   menu: boolean; recipes: boolean; exercise: boolean;
   checklist: boolean; signed: boolean;
-  notes: boolean; meds: boolean; forum: boolean; training: boolean;
+  notes: boolean; meds: boolean; forum: boolean; training: boolean; checklists: boolean;
 };
-const ALL_ON: PickState = { schedule: true, menu: true, recipes: true, exercise: true, checklist: true, signed: true, notes: true, meds: true, forum: true, training: true };
-const ALL_OFF: PickState = { schedule: false, menu: false, recipes: false, exercise: false, checklist: false, signed: false, notes: false, meds: false, forum: false, training: false };
+const ALL_ON: PickState = { schedule: true, menu: true, recipes: true, exercise: true, checklist: true, signed: true, notes: true, meds: true, forum: true, training: true, checklists: true };
+const ALL_OFF: PickState = { schedule: false, menu: false, recipes: false, exercise: false, checklist: false, signed: false, notes: false, meds: false, forum: false, training: false, checklists: false };
 
 type PrintData = {
   printed_at: string; range: string; since: string;
@@ -34,6 +34,7 @@ type PrintData = {
   };
   signatures: { caregiver: string; initials: string; shift_date: string; start_time: string; end_time: string; at: string; done: number; total: number }[];
   training?: { name: string; role: string; modules: { id: string; score: number | null; passed: boolean; passed_at: string | null }[] }[];
+  checklists?: { caregiver: string; at: string; signed: boolean; done: number; total: number; initials: string; shift_date: string; start_time: string; end_time: string; checked: string[]; source: string }[];
   forum: { slug: string; title: string; description: string; pinned: boolean; posts: { author: string; body: string; pinned: boolean; at: string; replies: { author: string; body: string; at: string }[] }[] }[];
 };
 
@@ -59,12 +60,16 @@ export default function PrintCenter() {
       const d = await r.json().catch(() => ({}));
       if (r.status === 401 || r.status === 403) throw new Error(d.error === "forbidden" ? "Only Jodi can print from Admin." : "Please unlock as Jodi first.");
       if (!r.ok) throw new Error(d.error || `error ${r.status}`);
-      let training = d.training;
+      let training = d.training; let checklists = d.checklists;
       try {
         const tr = await fetch("/api/admin/training", { credentials: "same-origin", cache: "no-store" });
         if (tr.ok) { const td = await tr.json(); training = td.caregivers || training; }
       } catch { /* print-data alone is enough if training report is down */ }
-      setData({ ...d, training } as PrintData); setOpen(true);
+      try {
+        const cr = await fetch("/api/admin/checklists", { credentials: "same-origin", cache: "no-store" });
+        if (cr.ok) { const cd = await cr.json(); checklists = cd.items || checklists; }
+      } catch { /* */ }
+      setData({ ...d, training, checklists } as PrintData); setOpen(true);
     } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
   useEffect(() => {
@@ -103,6 +108,7 @@ export default function PrintCenter() {
         <label><input type="checkbox" checked={pick.meds} onChange={() => toggle("meds")} /> Med List / Next Due Times &amp; Recent Doses</label>
         <label><input type="checkbox" checked={pick.forum} onChange={() => toggle("forum")} /> Forum Topics</label>
         <label><input type="checkbox" checked={pick.training} onChange={() => toggle("training")} /> Training &amp; Quiz Passes</label>
+        <label><input type="checkbox" checked={pick.checklists} onChange={() => toggle("checklists")} /> Completed Checklists</label>
       </fieldset>
       <fieldset className="print-range">
         <legend className="eyebrow">Date range for shift notes, handoffs, med log and signed checklists</legend>
@@ -139,6 +145,7 @@ function PrintPreview({ pick, data, onClose }: { pick: PickState; data: PrintDat
         {pick.meds && <MedSection meds={data.meds} range={data.range} />}
         {pick.forum && <ForumSection topics={data.forum} at={data.printed_at} />}
         {pick.training && <TrainingPrintSection people={data.training || []} />}
+        {pick.checklists && <ChecklistsPrintSection items={data.checklists || []} />}
         <footer className="print-foot">Aunt Jodi's Caregivers · printed {printed} · For the care team only</footer>
       </article>
     </div>
@@ -392,6 +399,29 @@ function TrainingPrintSection({ people }: { people: NonNullable<PrintData["train
                 if (row?.score != null) return <td key={m.id}>Last {row.score}% · not yet passed</td>;
                 return <td key={m.id}>Pending</td>;
               })}
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+function ChecklistsPrintSection({ items }: { items: NonNullable<PrintData["checklists"]> }) {
+  return (
+    <section className="print-sec">
+      <h2>Completed Checklists</h2>
+      <p className="print-lead">Signed during a shift, or snapshotted automatically at clock-out. Times are America/Chicago.</p>
+      {!items.length ? <p>No completed checklists yet.</p> : (
+        <table className="print-table">
+          <thead><tr><th>When</th><th>Caregiver</th><th>Tasks</th><th>Status</th><th>Shift</th></tr></thead>
+          <tbody>{items.map((x, i) => (
+            <tr key={x.at + x.caregiver + i}>
+              <td>{stamp(x.at)}</td>
+              <td>{x.caregiver}{x.initials ? ` (${x.initials})` : ""}</td>
+              <td>{x.done}/{x.total || 39}</td>
+              <td>{x.signed ? "Signed" : "Saved at clock-out"}</td>
+              <td>{x.start_time && x.end_time ? `${x.start_time}–${x.end_time}` : (x.shift_date || "—")}</td>
             </tr>
           ))}</tbody>
         </table>

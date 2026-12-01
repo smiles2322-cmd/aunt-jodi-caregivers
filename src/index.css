@@ -543,3 +543,15 @@ body.printing-certificate .cert-print-overlay { position: static; inset: auto; o
   body.printing-admin-report .cert-print-overlay,
   body.printing-certificate .print-overlay { display: none !important; }
 }
+
+/* ---- Jodi's completed shift checklists ---- */
+.clist-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.clist-head { display: flex; width: 100%; text-align: left; gap: 8px; padding: 10px 0; background: none; border: 0; font: inherit; color: inherit; }
+.clist-head .chip { margin-left: 8px; }
+.clist-body { padding: 0 0 12px; border-top: 1px solid rgba(90,60,40,.1); }
+.clist-sec { margin-top: 10px; }
+.clist-items { list-style: none; padding: 0; margin: 0; }
+.clist-items li { padding: 3px 0; font-size: 14px; }
+.clist-items li.off { color: var(--muted, #6b5a4e); }
+.clist-sig { margin-top: 12px; }
+.clist-sig-img { max-width: 280px; height: auto; border: 1px solid #d4cdc4; background: #fff; border-radius: 8px; }
