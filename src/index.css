@@ -394,3 +394,14 @@ input[type="tel"], input[type="password"] { width: 100%; min-height: 48px; borde
 .gcal-row .btn { flex: 1; text-align: center; }
 .med-logged .med-logged-gcal { text-align: center; }
 .feed-url { font: inherit; font-size: 13px; width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1px solid #D9D2C7; background: #FAF7F2; }
+
+/* Save confirmation / errors (t60u) */
+.save-ok { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #e6f4ea; color: #1e5631; border: 1px solid #9fd3ad; font-size: 15px; }
+.save-ok p { margin: 0; }
+.save-error { margin-top: 10px; padding: 12px; border-radius: 12px; background: #fde8e8; color: #8a1c1c; border: 2px solid #d9534f; font-size: 15px; font-weight: 500; }
+.save-error .link { margin-left: 6px; }
+.save-warn { padding: 10px 12px; border-radius: 12px; background: #fff4d6; color: #6b4e00; border: 1px solid #f0d27a; }
+.chip.warn { background: #fff4d6; color: #6b4e00; }
+.update-row { display: flex; gap: 8px; margin-top: 10px; }
+.update-row .update-input { flex: 1; min-width: 0; font-size: 16px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line, #ddd); background: #fff; }
+.gcal-row { flex-wrap: wrap; }

@@ -8,5 +8,11 @@ import App from "./App";
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
-  addEventListener("load", () => navigator.serviceWorker.register("/sw.js?v=5").catch(() => {}));
+  addEventListener("load", () => navigator.serviceWorker.register("/sw.js?v=6").then((reg) => {
+    // Check for a newer app whenever the phone comes back to it.
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+  }).catch(() => {}));
+  // When a new version takes over, reload once (typing is backed up on the phone, so nothing is lost).
+  const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
 }

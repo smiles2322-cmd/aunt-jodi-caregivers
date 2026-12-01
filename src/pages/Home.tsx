@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { QUICK_ACTIONS } from "../data";
-import { useStore, act, lock, setLocal, fmtTime, fmtDay, errText, refresh } from "../store";
+import { useStore, act, api, lock, setLocal, fmtTime, fmtDay, errText, saveErrText, refresh, ApiError } from "../store";
+import { getDraft, putDraft, clearDraft, draftOwners } from "../draft";
 import { getFix, lastFix, message, onGeo, startWatch, stopWatch, where } from "../geo";
 import { isIOS, smsGroupLink, smsLink } from "../sms";
 import { departText } from "../clockout";
@@ -39,6 +40,9 @@ function LockedHome() {
         </div>
         <p className="hero-note"><IMsg width={15} height={15} /> Clock in and out opens a text to Jodi. iPhone needs one tap on Send. A web app can't send a text silently.</p>
       </section>
+      {draftOwners().length > 0 && (
+        <p className="save-warn" role="alert"><strong>Unsaved words are kept on this phone</strong> for {draftOwners().join(", ")}. Unlock with that name and tap Save to send them to the database.</p>
+      )}
       <Unlock />
       <section className="card">
         <div className="card-head"><h3>Open to everyone</h3></div>
@@ -55,7 +59,16 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
   const mine = srv.mine;
   const [pending, setPending] = useState<Pending | null>(null);
   const [msg, setMsg] = useState("");
-  const [draft, setDraft] = useState(mine.notes || "");
+  const local0 = getDraft(me);
+  const [draft, setDraftState] = useState(local0 && local0.text !== (mine.notes || "") ? local0.text : (mine.notes || ""));
+  const [restored, setRestored] = useState(!!(local0 && local0.text !== (mine.notes || "")));
+  /** Every keystroke is backed up on this phone until the database confirms the save. */
+  const setDraft = (v: string | ((d: string) => string)) => setDraftState((d) => { const n = typeof v === "function" ? v(d) : v; putDraft(me, n); return n; });
+  const [saving, setSaving] = useState(false);
+  const [ok, setOk] = useState<{ what: string; at: string; text: string; cal: boolean } | null>(null);
+  const [saveErr, setSaveErr] = useState("");
+  const [upd, setUpdState] = useState(getDraft(me, "update")?.text || "");
+  const setUpd = (v: string) => { setUpdState(v); putDraft(me, v, "update"); };
   const nowHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
   const [medAt, setMedAt] = useState(nowHM);
   const [gcal, setGcal] = useState<{ title: string; text: string; at: string } | null>(null);
@@ -81,7 +94,9 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
   const linkFor = (t: { body: string; to: { phone: string }[] }) =>
     t.to.length > 1 ? smsGroupLink(t.body, t.to.map((x) => x.phone)) : smsLink(t.body, smsTo);
 
-  useEffect(() => setDraft(mine.notes || ""), [me]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Never let polling overwrite typing: the box only reloads from the server when the caregiver changes,
+  // and an unsaved backup on this phone always wins.
+  useEffect(() => { const d = getDraft(me); setDraftState(d && d.text !== (mine.notes || "") ? d.text : (mine.notes || "")); }, [me]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keep "who is up next" current for the clock-out text.
   useEffect(() => {
     // Every minute while open: the server also runs the schedule (auto clock in/out) on each state load.
@@ -133,14 +148,34 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
     getFix().then(() => setPending((p) => (p ? { ...p } : p)));
   }
   async function saveNotes() {
+    if (saving) return;
+    const body = draft; const prev = mine.notes || "";
+    setSaving(true); setSaveErr(""); setOk(null);
     try {
-      const prev = mine.notes || "";
-      const r = await act("notes", { body: draft }) as { meds_logged?: Logged[] }; setSaved(true); setTimeout(() => setSaved(false), 1600);
-      const added = addedText(prev, draft).trim();
-      if (draft.trim()) setGcal({ title: `Shift notes: ${me} for Aunt Jodi`, text: added || draft.trim(), at: new Date().toISOString() });
-      // The server logs any dose written in the new lines; show the one-tap iPhone Calendar alarm for the next dose.
+      const r = await api<{ saved?: { body: string; updated_at: string }; calendar?: { exact: boolean; deleted: boolean } | null; meds_logged?: Logged[] }>("notes", { body });
+      if (!r?.saved || r.saved.body !== body.slice(0, 20000)) throw new ApiError("not_confirmed", 500);
+      clearDraft(me); setRestored(false); setSaved(true); setTimeout(() => setSaved(false), 1600);
+      const added = addedText(prev, body).trim();
+      setOk({ what: body.trim() ? "Shift notes" : "Cleared shift notes", at: r.saved.updated_at, text: added || body.trim(), cal: !!r.calendar?.exact || !body.trim() });
+      if (body.trim()) setGcal({ title: `Shift notes: ${me} for Aunt Jodi`, text: added || body.trim(), at: r.saved.updated_at });
+      refresh(); // background only; never touches the text box
       await announceLogged(r?.meds_logged);
-    } catch (e) { setMsg(errText(e)); }
+    } catch (e) { setSaveErr(saveErrText(e)); }
+    finally { setSaving(false); }
+  }
+  async function addUpdate(text: string, typed: boolean) {
+    if (saving || !text.trim()) return;
+    setSaving(true); setSaveErr(""); setOk(null);
+    try {
+      const r = await api<{ saved?: { text: string; at: string }; calendar?: { exact: boolean } | null; meds_logged?: Logged[] }>("log", { text });
+      if (!r?.saved || r.saved.text !== text.slice(0, 2000)) throw new ApiError("not_confirmed", 500);
+      if (typed) { setUpdState(""); clearDraft(me, "update"); }
+      setOk({ what: "Shift update", at: r.saved.at, text, cal: !!r.calendar?.exact });
+      setGcal({ title: `Update from ${me}: ${text.slice(0, 60)}`, text, at: r.saved.at });
+      refresh();
+      await announceLogged(r?.meds_logged);
+    } catch (e) { setSaveErr(saveErrText(e)); }
+    finally { setSaving(false); }
   }
   function speak() {
     const Rec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -151,7 +186,7 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
   }
   function quick(a: string) {
     if (a === "Add signature") return go("care");
-    act("log", { text: a }).then(() => setGcal({ title: `Update from ${me}: ${a}`, text: a, at: new Date().toISOString() })).catch((e) => setMsg(errText(e)));
+    addUpdate(a, false);
     if (a === "Call us first") callRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     if (a === "Bed workout" || a === "Meals and snacks") {
       // Still logged above; also open the matching Recipes section under Care.
@@ -160,6 +195,10 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
       setTimeout(() => go("care"), 350);
     }
   }
+  const others = [srv.next_up?.name, ...srv.on_now.map((o) => o.name)].filter((n): n is string => !!n && n !== me && n !== "Jodi");
+  const textTo = [{ name: "Jodi", phone: smsTo }, ...[...new Set(others)].map((n) => ({ name: n, phone: srv.phones.find((p) => p.name === n)?.phone || (srv.next_up?.name === n ? srv.next_up?.phone || "" : "") })).filter((x) => x.phone)];
+  const textNames = textTo.map((x) => x.name).join(" & ");
+  const textLink = (t: string) => { const body = `${me}, Aunt Jodi update (${fmtTime(new Date().toISOString())}):\n${t}`; return textTo.length > 1 ? smsGroupLink(body, textTo.map((x) => x.phone)) : smsLink(body, smsTo); };
   const recent = mine.clock.slice(0, 5);
   const todayLog = mine.log.filter((l) => new Date(l.at).toDateString() === new Date().toDateString());
 
@@ -236,19 +275,31 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
       <Schedule />
 
       <section className="card">
-        <div className="card-head"><h3>Updates</h3>{saved && <span className="chip ok">Saved</span>}</div>
-        <p className="muted">Write the shift, or speak it, then tap Save. You can leave and come back. The words stay in this box.</p>
+        <div className="card-head"><h3>Updates</h3>{saved ? <span className="chip ok">Saved</span> : draft !== (mine.notes || "") ? <span className="chip warn unsaved-chip">Not saved yet</span> : null}</div>
+        <p className="muted">Write the shift, or speak it, then tap Save. Your typing is kept on this phone until the database confirms it's saved.</p>
+        {restored && <p className="save-warn small">Your unsaved words from {fmtTime(local0?.at || new Date().toISOString())} were kept on this phone. Tap Save to send them.</p>}
         <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="What happened this shift" />
         <div className="btn-row">
           <button className="btn secondary" onClick={speak}><IMic /> Speak</button>
-          <button className="btn primary" onClick={saveNotes}>Save</button>
+          <button className="btn primary save-notes" onClick={saveNotes} disabled={saving}>{saving ? "Saving…" : "Save"}</button>
         </div>
+        <div className="update-row">
+          <input className="update-input" value={upd} maxLength={2000} onChange={(e) => setUpd(e.target.value)} placeholder="Or add a separate quick update…" onKeyDown={(e) => { if (e.key === "Enter") addUpdate(upd, true); }} />
+          <button className="btn secondary add-update" disabled={saving || !upd.trim()} onClick={() => addUpdate(upd, true)}>Add update</button>
+        </div>
+        {saveErr && <div className="save-error" role="alert"><strong>Not saved.</strong> {saveErr} <button className="link" onClick={() => setSaveErr("")}>OK</button></div>}
+        {ok && (
+          <div className="save-ok" role="status">
+            <p><strong>✓ Saved to database at {fmtTime(ok.at)}</strong> · {ok.what}{ok.cal ? " · queued for Google Calendar with your exact words" : ""}</p>
+          </div>
+        )}
         {gcal && (
           <div className="gcal-saved">
-            <p className="small"><strong>Saved.</strong> It's also queued for the family Google Calendar. To add it now with your exact words:</p>
+            <p className="small">Share it now with your exact words:</p>
             <div className="gcal-row">
+              <a className="btn secondary text-update" href={textLink(gcal.text)}><IMsg /> Text {textNames}</a>
               <a className="btn secondary gcal-open" target="_blank" rel="noopener" href={gcalLink({ title: gcal.title, details: gcal.text + APP_FOOT(me), start: new Date(gcal.at) })}>Open in Google Calendar</a>
-              <button className="link" onClick={() => setGcal(null)}>Done</button>
+              <button className="link" onClick={() => { setGcal(null); setOk(null); }}>Done</button>
             </div>
           </div>
         )}
