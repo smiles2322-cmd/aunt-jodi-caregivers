@@ -64,8 +64,13 @@ export async function refreshStatus() {
   try { patch({ status: await api<Status>("status"), offline: false }); } catch { patch({ offline: true }); }
 }
 export async function refresh() {
-  try { patch({ server: await api<Server>("state"), loading: false }); }
-  catch (e) { patch({ server: null, loading: false }); if (!(e instanceof ApiError)) patch({ offline: true }); }
+  try { patch({ server: await api<Server>("state"), loading: false, offline: false }); }
+  catch (e) {
+    // Only a real "session ended" (401) locks the screen. A network blip (iPhone waking up, weak signal)
+    // or a server hiccup keeps the caregiver's screen and typing exactly as it is.
+    if (e instanceof ApiError && e.status === 401) patch({ server: null, loading: false });
+    else patch({ loading: false, offline: !(e instanceof ApiError) || store.offline });
+  }
 }
 export async function login(name: string, pin: string) {
   const r = await api<{ name: string; must_change: boolean }>("login", { name, pin });
@@ -97,3 +102,7 @@ export const ERR: Record<string, string> = {
   already_in: "You're already clocked in.", not_in: "You're not clocked in.", no_initials: "Please save initials first.",
 };
 export const errText = (e: unknown) => (e instanceof ApiError ? ERR[e.code] || "Something went wrong. Try again." : "Can't reach the server. Check your connection.");
+/** Plain words for a save that did NOT reach the database. */
+export const saveErrText = (e: unknown) => e instanceof ApiError
+  ? (e.status === 401 ? "Your unlock ended, so this was NOT saved. Your words are kept on this phone. Unlock with your PIN and tap Save again." : `NOT saved: ${ERR[e.code] || "the server had a problem (" + e.status + ")"}. Your words are still here. Tap Save again.`)
+  : "NOT saved: no connection to the server. Your words are kept on this phone. Tap Save again when you have signal.";

@@ -183,14 +183,17 @@ export default async function handler(req, res) {
       case "clock": return send(res, 200, await rpc("ajc_clock", { ...t, p_kind: b.kind, p_pos: b.pos || null, p_via: b.via || "button", p_target: target(b.caregiver) }));
       case "notes": {
         const body = String(b.body || "");
-        const prev = (await rpc("ajc_state", { ...t, p_target: null }))?.mine?.notes || "";
+        let prev = ""; try { prev = (await rpc("ajc_state", { ...t, p_target: null }))?.mine?.notes || ""; } catch (e) { if (e?.code === "unauthorized") throw e; }
         const r = await rpc("ajc_save_notes", { ...t, p_body: body, p_target: target(b.caregiver) });
-        return send(res, 200, { ...r, meds_logged: await logFromText(t, newLines(prev, body)) });
+        // The note is already saved; a dose-parsing problem must never turn a saved note into an error.
+        let meds_logged = []; try { meds_logged = await logFromText(t, newLines(prev, body)); } catch (e) { console.error("med parse (notes)", e?.code || e?.message); }
+        return send(res, 200, { ...r, meds_logged });
       }
       case "log": {
         const text = String(b.text || "");
         const r = await rpc("ajc_log", { ...t, p_text: text, p_target: target(b.caregiver) });
-        return send(res, 200, { ...r, meds_logged: await logFromText(t, text) });
+        let meds_logged = []; try { meds_logged = await logFromText(t, text); } catch (e) { console.error("med parse (log)", e?.code || e?.message); }
+        return send(res, 200, { ...r, meds_logged });
       }
       case "checklist": return send(res, 200, await rpc("ajc_set_checklist", { ...t, p_checked: b.checked || {}, p_target: target(b.caregiver) }));
       case "profile": return send(res, 200, await rpc("ajc_save_profile", { ...t, p_initials: String(b.initials || ""), p_signature: String(b.signature || ""), p_target: target(b.caregiver) }));
