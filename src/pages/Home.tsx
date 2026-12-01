@@ -6,7 +6,6 @@ import { getFix, lastFix, message, onGeo, startWatch, stopWatch, where } from ".
 import { isIOS, smsGroupLink, smsLink } from "../sms";
 import { departText } from "../clockout";
 import Schedule from "../components/Schedule";
-import { gcalLink, addedText, APP_FOOT } from "../gcal";
 import { MedStatus, announceLogged, type Logged } from "../components/MedAlarms";
 import { MED_LABEL, type Med } from "../meds";
 import { IClock, IMic, IMsg, IPhone, IPin, ILock } from "../components/Icons";
@@ -65,13 +64,10 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
   /** Every keystroke is backed up on this phone until the database confirms the save. */
   const setDraft = (v: string | ((d: string) => string)) => setDraftState((d) => { const n = typeof v === "function" ? v(d) : v; putDraft(me, n); return n; });
   const [saving, setSaving] = useState(false);
-  const [ok, setOk] = useState<{ what: string; at: string; text: string; cal: boolean } | null>(null);
+  const [ok, setOk] = useState<{ what: string; at: string } | null>(null);
   const [saveErr, setSaveErr] = useState("");
-  const [upd, setUpdState] = useState(getDraft(me, "update")?.text || "");
-  const setUpd = (v: string) => { setUpdState(v); putDraft(me, v, "update"); };
   const nowHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
   const [medAt, setMedAt] = useState(nowHM);
-  const [gcal, setGcal] = useState<{ title: string; text: string; at: string } | null>(null);
   const [medAtSet, setMedAtSet] = useState(false); // until the caregiver picks a time, use "now"
   /** Quick-insert: adds "Gave Morphine at 2:15 PM." to the note. Saving the note logs it and sets the next alarm. */
   function insertMed(m: Med) {
@@ -141,6 +137,8 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
   function clock(kind: "arrive" | "depart") {
     const at = new Date().toISOString();
     setMsg("");
+    // Leaving: make sure the latest typing is saved first (the handoff text and the calendar handoff use it).
+    if (kind === "depart" && draft !== (mine.notes || "")) api("notes", { body: draft }).then(() => clearDraft(me)).catch(() => { /* kept on this phone */ });
     // Open Messages inside the tap so iPhone allows it; uses the last known location.
     window.location.href = linkFor(textFor(kind, me, at));
     setPending({ kind, who: me, at });
@@ -149,29 +147,26 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
   }
   async function saveNotes() {
     if (saving) return;
-    const body = draft; const prev = mine.notes || "";
+    const body = draft;
     setSaving(true); setSaveErr(""); setOk(null);
     try {
-      const r = await api<{ saved?: { body: string; updated_at: string }; calendar?: { exact: boolean; deleted: boolean } | null; meds_logged?: Logged[] }>("notes", { body });
+      const r = await api<{ saved?: { body: string; updated_at: string }; meds_logged?: Logged[] }>("notes", { body });
       if (!r?.saved || r.saved.body !== body.slice(0, 20000)) throw new ApiError("not_confirmed", 500);
       clearDraft(me); setRestored(false); setSaved(true); setTimeout(() => setSaved(false), 1600);
-      const added = addedText(prev, body).trim();
-      setOk({ what: body.trim() ? "Shift notes" : "Cleared shift notes", at: r.saved.updated_at, text: added || body.trim(), cal: !!r.calendar?.exact || !body.trim() });
-      if (body.trim()) setGcal({ title: `Shift notes: ${me} for Aunt Jodi`, text: added || body.trim(), at: r.saved.updated_at });
+      setOk({ what: body.trim() ? "Shift update" : "Cleared shift update", at: r.saved.updated_at });
       refresh(); // background only; never touches the text box
       await announceLogged(r?.meds_logged);
     } catch (e) { setSaveErr(saveErrText(e)); }
     finally { setSaving(false); }
   }
-  async function addUpdate(text: string, typed: boolean) {
+  /** Quick-update buttons: saved to the shift log right away (shared with Jodi at clock-out). */
+  async function addUpdate(text: string) {
     if (saving || !text.trim()) return;
     setSaving(true); setSaveErr(""); setOk(null);
     try {
-      const r = await api<{ saved?: { text: string; at: string }; calendar?: { exact: boolean } | null; meds_logged?: Logged[] }>("log", { text });
+      const r = await api<{ saved?: { text: string; at: string }; meds_logged?: Logged[] }>("log", { text });
       if (!r?.saved || r.saved.text !== text.slice(0, 2000)) throw new ApiError("not_confirmed", 500);
-      if (typed) { setUpdState(""); clearDraft(me, "update"); }
-      setOk({ what: "Shift update", at: r.saved.at, text, cal: !!r.calendar?.exact });
-      setGcal({ title: `Update from ${me}: ${text.slice(0, 60)}`, text, at: r.saved.at });
+      setOk({ what: `Quick update “${text}”`, at: r.saved.at });
       refresh();
       await announceLogged(r?.meds_logged);
     } catch (e) { setSaveErr(saveErrText(e)); }
@@ -186,7 +181,7 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
   }
   function quick(a: string) {
     if (a === "Add signature") return go("care");
-    addUpdate(a, false);
+    addUpdate(a);
     if (a === "Call us first") callRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     if (a === "Bed workout" || a === "Meals and snacks") {
       // Still logged above; also open the matching Recipes section under Care.
@@ -195,10 +190,6 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
       setTimeout(() => go("care"), 350);
     }
   }
-  const others = [srv.next_up?.name, ...srv.on_now.map((o) => o.name)].filter((n): n is string => !!n && n !== me && n !== "Jodi");
-  const textTo = [{ name: "Jodi", phone: smsTo }, ...[...new Set(others)].map((n) => ({ name: n, phone: srv.phones.find((p) => p.name === n)?.phone || (srv.next_up?.name === n ? srv.next_up?.phone || "" : "") })).filter((x) => x.phone)];
-  const textNames = textTo.map((x) => x.name).join(" & ");
-  const textLink = (t: string) => { const body = `${me}, Aunt Jodi update (${fmtTime(new Date().toISOString())}):\n${t}`; return textTo.length > 1 ? smsGroupLink(body, textTo.map((x) => x.phone)) : smsLink(body, smsTo); };
   const recent = mine.clock.slice(0, 5);
   const todayLog = mine.log.filter((l) => new Date(l.at).toDateString() === new Date().toDateString());
 
@@ -276,31 +267,18 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
 
       <section className="card">
         <div className="card-head"><h3>Updates</h3>{saved ? <span className="chip ok">Saved</span> : draft !== (mine.notes || "") ? <span className="chip warn unsaved-chip">Not saved yet</span> : null}</div>
-        <p className="muted">Write the shift, or speak it, then tap Save. Your typing is kept on this phone until the database confirms it's saved.</p>
+        <p className="muted">Your running shift update. Write or speak it, tap Save any time, and keep adding lines. It stays here, and it goes to Jodi and the next caregiver when you clock out.</p>
         {restored && <p className="save-warn small">Your unsaved words from {fmtTime(local0?.at || new Date().toISOString())} were kept on this phone. Tap Save to send them.</p>}
         <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="What happened this shift" />
         <div className="btn-row">
           <button className="btn secondary" onClick={speak}><IMic /> Speak</button>
           <button className="btn primary save-notes" onClick={saveNotes} disabled={saving}>{saving ? "Saving…" : "Save"}</button>
         </div>
-        <div className="update-row">
-          <input className="update-input" value={upd} maxLength={2000} onChange={(e) => setUpd(e.target.value)} placeholder="Or add a separate quick update…" onKeyDown={(e) => { if (e.key === "Enter") addUpdate(upd, true); }} />
-          <button className="btn secondary add-update" disabled={saving || !upd.trim()} onClick={() => addUpdate(upd, true)}>Add update</button>
-        </div>
         {saveErr && <div className="save-error" role="alert"><strong>Not saved.</strong> {saveErr} <button className="link" onClick={() => setSaveErr("")}>OK</button></div>}
         {ok && (
           <div className="save-ok" role="status">
-            <p><strong>✓ Saved to database at {fmtTime(ok.at)}</strong> · {ok.what}{ok.cal ? " · queued for Google Calendar with your exact words" : ""}</p>
-          </div>
-        )}
-        {gcal && (
-          <div className="gcal-saved">
-            <p className="small">Share it now with your exact words:</p>
-            <div className="gcal-row">
-              <a className="btn secondary text-update" href={textLink(gcal.text)}><IMsg /> Text {textNames}</a>
-              <a className="btn secondary gcal-open" target="_blank" rel="noopener" href={gcalLink({ title: gcal.title, details: gcal.text + APP_FOOT(me), start: new Date(gcal.at) })}>Open in Google Calendar</a>
-              <button className="link" onClick={() => { setGcal(null); setOk(null); }}>Done</button>
-            </div>
+            <p><strong>✓ Saved to database at {fmtTime(ok.at)}</strong> · {ok.what}</p>
+            <p className="small">It stays in the box. Keep adding lines through your shift and tap Save again. Jodi{srv.next_up ? ` and ${srv.next_up.name}` : ""} get it when you clock out.</p>
           </div>
         )}
         <div className="med-insert" aria-label="Add a medicine to your note">

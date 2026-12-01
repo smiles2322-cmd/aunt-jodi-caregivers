@@ -23,8 +23,9 @@ export function nextLine(n: NextUp) {
 }
 
 function noteSummary(notes: string) {
-  const one = (notes || "").replace(/\s+/g, " ").trim();
-  return one.length > 160 ? one.slice(0, 157).trimEnd() + "..." : one;
+  // The caregiver's saved shift update, word for word (lines joined), capped only to keep the text message sendable.
+  const one = (notes || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).join(" ").trim();
+  return one.length > 1500 ? one.slice(0, 1497).trimEnd() + "..." : one;
 }
 
 export type ClockText = { body: string; to: { name: string; phone: string }[]; next: NextUp | null; why: string };
@@ -41,7 +42,7 @@ export function departText(srv: Server, who: string, iso: string, fix: Fix | nul
   const body = (fix === "skip"
       ? `${greet} ${who}'s scheduled shift for Aunt Jodi ended at ${fmtTime(iso)} and ${who} is clocked out.`
       : `${greet} ${who} is clocking out for Aunt Jodi at ${fmtTime(iso)}${where(fix)}.`)
-    + (note ? ` Shift note: ${/[.!?…]$/.test(note) ? note : note + "."}` : "")
+    + (note ? ` Shift update: ${/[.!?…]$/.test(note) ? note : note + "."}` : "")
     + (next ? ` ${nextLine(next)}` : "");
   const why = !next
     ? "No one is on the work schedule after you yet, so this text goes to Jodi only. Jodi can add shifts under Work schedule."

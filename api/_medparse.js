@@ -3,6 +3,8 @@
 // ("due", "next", "not", "refused", "skip", "held", "will"). The time is the clock time written on the line
 // (e.g. "2:15 PM", "4pm", "16:00") in America/Chicago, or the note's save time when no time is written.
 const MEDS = ["lorazepam", "morphine", "hydrocodone"];
+// Common misspellings caregivers type on a phone (e.g. "Lorazapam") still count.
+const SPELL = { lorazepam: /\blor[ae]z[aei]?pa[mn]\b/, morphine: /\bmor(ph|f)[ei]ne?\b/, hydrocodone: /\bhydr[oa]cod[oa]ne?\b/ };
 const NEG = /\b(not|didn'?t|did not|don'?t|no|never|skip|skipped|refused|declined|held|hold|due|next|will|should|need|needs|later|ask|asked|call)\b/;
 const TZ = "America/Chicago";
 
@@ -25,7 +27,7 @@ export function parseMedText(text, nowMs = Date.now()) {
   for (const raw of String(text || "").split(/\r?\n|(?<=[.;!])\s+/)) {
     const line = raw.trim(); if (!line || line.length > 400) continue;
     const l = line.toLowerCase();
-    const meds = MEDS.filter((m) => l.includes(m));
+    const meds = MEDS.filter((m) => SPELL[m].test(l));
     if (!meds.length || NEG.test(l)) continue;
     let at = nowMs, explicit = false;
     const t = l.match(/\b(\d{1,2}):(\d{2})\s*(a\.?m\.?|p\.?m\.?)?/) || l.match(/\b(\d{1,2})\s*(a\.?m\.?|p\.?m\.?)(?![a-z])/);
