@@ -4,6 +4,7 @@ import { useStore, act, api, refresh, fmtDay, fmtTime, errText } from "../store"
 import SignaturePad from "../components/SignaturePad";
 import Unlock from "../components/Unlock";
 import Recipes from "./Recipes";
+import MedAlarms from "../components/MedAlarms";
 import { smsLink } from "../sms";
 import { ICheck, IChevron, IMsg, IPen, ILock } from "../components/Icons";
 
@@ -12,15 +13,17 @@ const key = (sec: string, i: number) => `${sec}|${i}`;
 export const CARE_VIEW_KEY = "ajc-care-view";
 
 export default function Care() {
-  const [view, setView] = useState<"checklist" | "recipes">(() => (sessionStorage.getItem(CARE_VIEW_KEY) === "recipes" ? "recipes" : "checklist"));
-  const pick = (v: "checklist" | "recipes") => { setView(v); sessionStorage.setItem(CARE_VIEW_KEY, v); };
+  type V = "checklist" | "meds" | "recipes";
+  const [view, setView] = useState<V>(() => { const v = sessionStorage.getItem(CARE_VIEW_KEY); return v === "recipes" || v === "meds" ? v : "checklist"; });
+  const pick = (v: V) => { setView(v); sessionStorage.setItem(CARE_VIEW_KEY, v); };
   return (
     <div className="stack">
-      <nav className="topic-tabs two" aria-label="Care sections">
+      <nav className="topic-tabs three" aria-label="Care sections">
         <button className={"topic-tab" + (view === "checklist" ? " active" : "")} onClick={() => pick("checklist")} aria-current={view === "checklist" ? "page" : undefined}>Checklist</button>
+        <button className={"topic-tab" + (view === "meds" ? " active" : "")} onClick={() => pick("meds")} aria-current={view === "meds" ? "page" : undefined}>Med Alarms</button>
         <button className={"topic-tab" + (view === "recipes" ? " active" : "")} onClick={() => pick("recipes")} aria-current={view === "recipes" ? "page" : undefined}>Recipes</button>
       </nav>
-      {view === "recipes" ? <Recipes /> : <Checklist />}
+      {view === "recipes" ? <Recipes /> : view === "meds" ? <MedAlarms /> : <Checklist />}
     </div>
   );
 }

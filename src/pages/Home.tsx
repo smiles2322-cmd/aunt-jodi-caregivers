@@ -1,13 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { QUICK_ACTIONS } from "../data";
-import { useStore, act, lock, setLocal, fmtTime, fmtDay, errText } from "../store";
+import { useStore, act, lock, setLocal, fmtTime, fmtDay, errText, refresh } from "../store";
 import { getFix, lastFix, message, onGeo, startWatch, stopWatch, where } from "../geo";
-import { isIOS, smsLink } from "../sms";
+import { isIOS, smsGroupLink, smsLink } from "../sms";
+import { departText } from "../clockout";
+import Schedule from "../components/Schedule";
+import { MedStatus, announceLogged, type Logged } from "../components/MedAlarms";
+import { MED_LABEL, type Med } from "../meds";
 import { IClock, IMic, IMsg, IPhone, IPin, ILock } from "../components/Icons";
 import Unlock, { ChangePin } from "../components/Unlock";
 import TeamPanel from "../components/TeamPanel";
 
-type Pending = { kind: "arrive" | "depart"; who: string; at: string; auto?: boolean };
+type Pending = { kind: "arrive" | "depart"; who: string; at: string; auto?: boolean; sched?: boolean };
+const ACK = "ajc-sched-ack";
+const acked = (): string[] => { try { return JSON.parse(localStorage.getItem(ACK) || "[]"); } catch { return []; } };
+const ack = (k: string) => { try { localStorage.setItem(ACK, JSON.stringify([k, ...acked()].slice(0, 40))); } catch { /* */ } };
 
 export default function Home({ go }: { go: (p: string) => void }) {
   const s = useStore();
@@ -48,13 +55,59 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
   const [pending, setPending] = useState<Pending | null>(null);
   const [msg, setMsg] = useState("");
   const [draft, setDraft] = useState(mine.notes || "");
+  const nowHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const [medAt, setMedAt] = useState(nowHM);
+  const [medAtSet, setMedAtSet] = useState(false); // until the caregiver picks a time, use "now"
+  /** Quick-insert: adds "Gave Morphine at 2:15 PM." to the note. Saving the note logs it and sets the next alarm. */
+  function insertMed(m: Med) {
+    const [h, mi] = ((medAtSet && medAt) || nowHM()).split(":").map(Number);
+    const t = `${((h + 11) % 12) + 1}:${String(mi).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+    setDraft((d) => (d.trimEnd() ? d.trimEnd() + "\n" : "") + `Gave ${MED_LABEL[m]} at ${t}.`);
+  }
   const [saved, setSaved] = useState(false);
   const callRef = useRef<HTMLDivElement>(null);
   const myOpen = mine.clock.find((c) => !c.out_at);
   const meRef = useRef(me); meRef.current = me;
   const smsTo = srv.jodi_sms;
+  const srvRef = useRef(srv); srvRef.current = srv;
+  const notesRef = useRef(mine.notes || ""); notesRef.current = draft || mine.notes || "";
+  /** The text for a pending clock event. Clock out goes to Jodi + the next scheduled caregiver. */
+  const textFor = (kind: "arrive" | "depart", who: string, at: string, sched?: boolean) =>
+    kind === "depart" ? departText(srvRef.current, who, at, sched ? "skip" : lastFix(), notesRef.current)
+      : sched ? { body: `${who} was clocked in automatically for Aunt Jodi's scheduled shift at ${fmtTime(at)}.`, to: [{ name: "Jodi", phone: smsTo }], next: null, why: "" }
+      : { body: message(who, kind, at, lastFix()), to: [{ name: "Jodi", phone: smsTo }], next: null, why: "" };
+  const linkFor = (t: { body: string; to: { phone: string }[] }) =>
+    t.to.length > 1 ? smsGroupLink(t.body, t.to.map((x) => x.phone)) : smsLink(t.body, smsTo);
 
   useEffect(() => setDraft(mine.notes || ""), [me]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Keep "who is up next" current for the clock-out text.
+  useEffect(() => {
+    // Every minute while open: the server also runs the schedule (auto clock in/out) on each state load.
+    const t = setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 60 * 1000);
+    const v = () => { if (document.visibilityState === "visible") refresh(); };
+    document.addEventListener("visibilitychange", v);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", v); };
+  }, []);
+  // Schedule-based clock events (made by the server at the shift's start/end time).
+  useEffect(() => {
+    const recent = (iso: string | null | undefined) => !!iso && Date.now() - new Date(iso).getTime() < 12 * 3600e3;
+    const done = acked();
+    // Only the most recent scheduled clock-out opens a handoff text; older ones are marked handled.
+    const outs = mine.clock.filter((c) => c.out_pos === "Scheduled shift end" && recent(c.out_at) && !done.includes(c.id + ":out"))
+      .sort((a, b) => new Date(b.out_at!).getTime() - new Date(a.out_at!).getTime());
+    const out = outs[0];
+    if (out) {
+      outs.forEach((c) => ack(c.id + ":out"));
+      const p: Pending = { kind: "depart", who: me, at: out.out_at!, auto: true, sched: true };
+      setPending(p);
+      try { navigator.vibrate?.(200); } catch { /* */ }
+      // Try to open Messages right away; if the phone blocks it without a tap, the buttons below do it in one tap.
+      try { window.location.href = linkFor(textFor("depart", me, p.at, true)); } catch { /* */ }
+      return;
+    }
+    const inn = mine.clock.find((c) => c.via === "schedule" && !c.out_at && recent(c.in_at) && !done.includes(c.id + ":in"));
+    if (inn) { ack(inn.id + ":in"); setPending({ kind: "arrive", who: me, at: inn.in_at, auto: true, sched: true }); }
+  }, [mine.clock, me]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (s.local.geoAuto) startWatch(); else stopWatch();
     return onGeo((e) => {
@@ -62,7 +115,7 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
         const at = new Date().toISOString();
         setPending({ kind: e.kind, who: meRef.current, at, auto: true });
         try { navigator.vibrate?.(200); } catch { /* */ }
-        window.location.href = smsLink(message(meRef.current, e.kind, at), smsTo);
+        window.location.href = linkFor(textFor(e.kind, meRef.current, at));
       }
       if (e.kind === "error") setMsg("Location: " + e.msg);
     });
@@ -72,13 +125,17 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
     const at = new Date().toISOString();
     setMsg("");
     // Open Messages inside the tap so iPhone allows it; uses the last known location.
-    window.location.href = smsLink(message(me, kind, at, lastFix()), smsTo);
+    window.location.href = linkFor(textFor(kind, me, at));
     setPending({ kind, who: me, at });
     act("clock", { kind: kind === "arrive" ? "in" : "out", pos: where() }).catch((e) => setMsg(errText(e)));
     getFix().then(() => setPending((p) => (p ? { ...p } : p)));
   }
   async function saveNotes() {
-    try { await act("notes", { body: draft }); setSaved(true); setTimeout(() => setSaved(false), 1600); } catch (e) { setMsg(errText(e)); }
+    try {
+      const r = await act("notes", { body: draft }) as { meds_logged?: Logged[] }; setSaved(true); setTimeout(() => setSaved(false), 1600);
+      // The server logs any dose written in the new lines; show the one-tap iPhone Calendar alarm for the next dose.
+      await announceLogged(r?.meds_logged);
+    } catch (e) { setMsg(errText(e)); }
   }
   function speak() {
     const Rec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -94,7 +151,7 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
     if (a === "Bed workout" || a === "Meals and snacks") {
       // Still logged above; also open the matching Recipes section under Care.
       sessionStorage.setItem("ajc-care-view", "recipes");
-      sessionStorage.setItem("ajc-recipes-sec", a === "Bed workout" ? "exercise" : "lowgi");
+      sessionStorage.setItem("ajc-recipes-sec", a === "Bed workout" ? "exercise" : "meals");
       setTimeout(() => go("care"), 350);
     }
   }
@@ -123,13 +180,34 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
 
       {pending && (
         <section className="card notice">
-          <p className="eyebrow">{pending.auto ? (pending.kind === "arrive" ? "Arrival detected" : "Departure detected") : "Text Jodi"}</p>
-          <p className="notice-msg">"{message(pending.who, pending.kind, pending.at)}"</p>
-          <a className="btn primary" href={smsLink(message(pending.who, pending.kind, pending.at), smsTo)}><IMsg /> Open Messages to Jodi</a>
-          <div className="row-between small">
-            <a className="link" href={smsLink(message(pending.who, pending.kind, pending.at), smsTo, isIOS() ? "std" : "ios")}>Messages didn't open? Try the other link</a>
-            <button className="link" onClick={() => setPending(null)}>Done</button>
-          </div>
+          {(() => {
+            const t = textFor(pending.kind, pending.who, pending.at, pending.sched);
+            const group = t.to.length > 1;
+            const other = t.to[1];
+            return (<>
+              <p className="eyebrow">{pending.sched ? (pending.kind === "arrive" ? "Clocked in from the schedule" : "Shift ended: clocked out from the schedule") : pending.auto ? (pending.kind === "arrive" ? "Arrival detected" : "Departure detected") : pending.kind === "depart" ? "Clock out text" : "Text Jodi"}</p>
+              <p className="notice-msg">"{t.body}"</p>
+              {t.why && <p className="small muted sms-why">{t.why}</p>}
+              {pending.kind === "depart" && <p className="small muted sms-why">iPhone doesn't let a web app send a text by itself (that needs a paid texting service), so Messages opens already filled in. Just tap Send.</p>}
+              {group ? (<>
+                <a className="btn primary sms-group" href={smsGroupLink(t.body, t.to.map((x) => x.phone))}><IMsg /> Text Jodi + {other.name} together</a>
+                <div className="sms-split">
+                  <a className="btn secondary sms-jodi" href={smsLink(t.body, smsTo)}>Text Jodi</a>
+                  <a className="btn secondary sms-next" href={smsLink(t.body, other.phone)}>Text {other.name}</a>
+                </div>
+                <div className="row-between small">
+                  <a className="link" href={smsGroupLink(t.body, t.to.map((x) => x.phone), isIOS() ? "alt" : "ios")}>Group text didn't open? Try the other link</a>
+                  <button className="link" onClick={() => setPending(null)}>Done</button>
+                </div>
+              </>) : (<>
+                <a className="btn primary sms-jodi" href={smsLink(t.body, smsTo)}><IMsg /> Open Messages to Jodi</a>
+                <div className="row-between small">
+                  <a className="link" href={smsLink(t.body, smsTo, isIOS() ? "std" : "ios")}>Messages didn't open? Try the other link</a>
+                  <button className="link" onClick={() => setPending(null)}>Done</button>
+                </div>
+              </>)}
+            </>);
+          })()}
         </section>
       )}
 
@@ -148,6 +226,10 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
         )}
       </section>
 
+      <MedStatus open={() => { sessionStorage.setItem("ajc-care-view", "meds"); go("care"); }} />
+
+      <Schedule />
+
       <section className="card">
         <div className="card-head"><h3>Updates</h3>{saved && <span className="chip ok">Saved</span>}</div>
         <p className="muted">Write the shift, or speak it, then tap Save. You can leave and come back. The words stay in this box.</p>
@@ -155,6 +237,13 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
         <div className="btn-row">
           <button className="btn secondary" onClick={speak}><IMic /> Speak</button>
           <button className="btn primary" onClick={saveNotes}>Save</button>
+        </div>
+        <div className="med-insert" aria-label="Add a medicine to your note">
+          <p className="small"><strong>Add a med to your note</strong> · saving sets the next alarm</p>
+          <div className="med-insert-row">
+            <input type="time" className="med-insert-time" value={medAt} onFocus={() => { if (!medAtSet) setMedAt(nowHM()); }} onChange={(e) => { setMedAt(e.target.value); setMedAtSet(true); }} aria-label="Time given" />
+            {(["lorazepam", "morphine", "hydrocodone"] as Med[]).map((m) => <button key={m} className="pill small med-insert-btn" data-med={m} onClick={() => insertMed(m)}>+ {MED_LABEL[m]}</button>)}
+          </div>
         </div>
         <div className="quick">
           {QUICK_ACTIONS.map((a) => <button key={a} className="pill small" onClick={() => quick(a)}>{a}</button>)}
