@@ -230,7 +230,7 @@ function Inspiration() {
   const [chosen, setPick] = useState<number | null>(null); // null = follow today's rotation
   const pick = chosen ?? today;
   const item = FORUM_ITEMS[pick];
-  const dateLabel = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const dateLabel = new Date().toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" });
   const [filter, setFilter] = useState<string>("All");
   const types = ["All", "Bible", "Affirmation", "Quote", "Inspiration"];
 

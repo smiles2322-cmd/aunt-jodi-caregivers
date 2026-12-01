@@ -82,7 +82,7 @@ function CareUnlocked() {
     try {
       window.clearTimeout(timer.current);
       await api("checklist", { checked });
-      const date = new Date().toLocaleDateString();
+      const date = new Date().toLocaleDateString(undefined, { timeZone: "America/Chicago" });
       const r = await api<{ done: number }>("sign", { date, start, end, total: TOTAL });
       await refresh();
       setLast(`Signed by ${savedInit} (${me}) on ${date}. ${r.done} of ${TOTAL} tasks checked.`);
@@ -150,7 +150,7 @@ function CareUnlocked() {
 
       <section className="card">
         <div className="card-head"><h3>Sign the checklist</h3></div>
-        <p className="muted">{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
+        <p className="muted">{new Date().toLocaleDateString("en-US", { timeZone: "America/Chicago", weekday: "long", month: "long", day: "numeric" })}</p>
         <div className="two">
           <label className="field">Shift starts<input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
           <label className="field">Shift ends<input type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>

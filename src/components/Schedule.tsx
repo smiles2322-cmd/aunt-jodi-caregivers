@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ct } from "../tz";
 import { api, errText, refresh, useStore, type Shift } from "../store";
 import { DAYS, nextLine, time12 } from "../clockout";
 
@@ -13,7 +14,7 @@ export default function Schedule() {
   const [rows, setRows] = useState<Shift[] | null>(null);
   const [err, setErr] = useState("");
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ weekday: new Date().getDay(), start: "08:00", end: "16:00", label: "", caregiver: "" });
+  const [f, setF] = useState({ weekday: ct().dow, start: "08:00", end: "16:00", label: "", caregiver: "" });
   const [busy, setBusy] = useState(false);
   const names = (s.status?.caregivers || []).map((c) => c.name);
 
@@ -33,7 +34,7 @@ export default function Schedule() {
     try { await api("schedule-delete", { id }); await load(); await refresh(); } catch (e) { setErr(errText(e)); }
   }
 
-  const today = new Date().getDay();
+  const today = ct().dow;
   const n = srv.next_up;
   return (
     <section className="card schedule">
