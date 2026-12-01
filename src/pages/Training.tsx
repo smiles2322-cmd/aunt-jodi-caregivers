@@ -2,6 +2,7 @@ import { useState } from "react";
 import { TRAINING, type TrainingModule } from "../data";
 import { useStore, fmtDay, act } from "../store";
 import { IFlame, IHeartPulse, ICheck, IChevron } from "../components/Icons";
+import Certificate from "../components/Certificate";
 
 const PASS = 80;
 
@@ -62,13 +63,16 @@ export default function Training() {
               ))}
             </ol>
             <button className="btn primary" onClick={() => setOpen({ mod, lesson: "quiz" })}>{ok ? "Retake quiz" : "Take quiz"}</button>
+            {ok && unlocked && me && p.passedAt && (
+              <Certificate info={{ name: me, module: mod.name, score: p.quizScore as number, at: p.passedAt }} compact />
+            )}
           </section>
         );
       })}
 
       {open && <Sheet onClose={() => setOpen(null)}>
         {open.lesson === "quiz"
-          ? <Quiz mod={open.mod} onDone={(sc) => saveQuiz(open.mod.id, sc)} />
+          ? <Quiz mod={open.mod} rec={mine[open.mod.id]} name={unlocked ? me : undefined} onDone={(sc) => saveQuiz(open.mod.id, sc)} />
           : <LessonView mod={open.mod} i={open.lesson} next={() => { const n = (open.lesson as number) + 1; if (n < open.mod.lessons.length) { setOpen({ mod: open.mod, lesson: n }); markLesson(open.mod.id, n); } else setOpen({ mod: open.mod, lesson: "quiz" }); }} />}
       </Sheet>}
     </div>
@@ -99,9 +103,12 @@ function LessonView({ mod, i, next }: { mod: TrainingModule; i: number; next: ()
   );
 }
 
-function Quiz({ mod, onDone }: { mod: TrainingModule; onDone: (score: number) => void }) {
+function Quiz({ mod, rec, name, onDone }: { mod: TrainingModule; rec?: { quizScore?: number | null; passedAt?: string | null }; name?: string; onDone: (score: number) => void }) {
   const [ans, setAns] = useState<number[]>([]);
   const [score, setScore] = useState<number | null>(null);
+  const justPassed = (score ?? 0) >= PASS;
+  const passedAt = rec?.passedAt || (justPassed ? new Date().toISOString() : null);
+  const shownScore = justPassed ? (score as number) : (rec?.quizScore ?? 0);
   const submit = () => {
     const right = mod.quiz.filter((q, i) => ans[i] === q.answer).length;
     const sc = Math.round((right / mod.quiz.length) * 100);
@@ -126,6 +133,10 @@ function Quiz({ mod, onDone }: { mod: TrainingModule; onDone: (score: number) =>
       {score == null
         ? <button className="btn primary big" disabled={ans.filter((x) => x != null).length < mod.quiz.length} onClick={submit}>Submit quiz</button>
         : <button className="btn secondary big" onClick={() => { setAns([]); setScore(null); }}>Try again</button>}
+      {justPassed && name && passedAt && (
+        <Certificate info={{ name, module: mod.name, score: shownScore, at: passedAt }} />
+      )}
+      {justPassed && !name && <p className="small muted">Unlock on Home to save this score and to save or print your certificate.</p>}
     </div>
   );
 }
