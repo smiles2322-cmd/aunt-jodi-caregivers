@@ -73,3 +73,8 @@ Deployed on Vercel (Vite preset). Remotion is used under its free license for in
   - A Grok Bot routine (Supabase + Google Calendar connectors) runs every 5 minutes. It calls `gcal_pending()`, then creates, updates or deletes the event on smiles2322@gmail.com, and calls `gcal_mark_synced(id, event_id)` (or `gcal_mark_deleted(id)`).
   - Caregivers also get a one-tap "Open in Google Calendar" link right after saving.
   - Jodi gets a private, rotatable feed at `/api/calendar-feed?token=…` (Menu → Google Calendar).
+- **Handoff-only updates** (`009`):
+  - The Updates box is the caregiver's running shift update. It stays visible after every Save and persists across reloads.
+  - Nothing goes to Jodi or the next caregiver until clock-out (manual, or automatic at the scheduled end). Then the app opens the group text with the saved update, and the database queues a "Shift handoff" Google Calendar event containing it word for word.
+  - Weekly Work schedule shifts become weekly recurring Google Calendar events (`kind='shift'`, `recurrence`).
+  - Medicine doses still create events.

@@ -15,7 +15,7 @@ export default function CalendarFeed() {
   return (
     <section className="card cal-feed">
       <div className="card-head"><h3>Google Calendar</h3><span className="chip soft">admin</span></div>
-      <p className="small muted">Every shift note, update and medicine dose caregivers save goes to the family Google Calendar with their exact words (synced automatically every few minutes). Caregivers also get an "Open in Google Calendar" button right after saving.</p>
+      <p className="small muted">The family Google Calendar gets each caregiver's shift handoff when they clock out (their saved shift update, word for word), every weekly shift from the Work schedule, and each medicine dose. It syncs automatically every few minutes.</p>
       <p className="small muted">Optional: subscribe to the private live feed below. Keep this link private; anyone with it can read the updates. You can make a new link at any time.</p>
       {!url ? <button className="btn secondary cal-feed-show" disabled={busy} onClick={() => show(false)}>Show private calendar feed link</button> : (
         <>
