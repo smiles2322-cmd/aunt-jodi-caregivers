@@ -204,6 +204,7 @@ export default async function handler(req, res) {
       case "training": return send(res, 200, await rpc("ajc_training", { ...t, p_module: String(b.module || ""), p_lessons: Array.isArray(b.lessons) ? b.lessons.map(Number).filter(Number.isInteger) : [], p_score: b.score == null ? null : Number(b.score), p_target: target(b.caregiver) }));
       case "change-pin": return send(res, 200, await rpc("ajc_change_pin", { ...t, p_old: String(b.old || ""), p_new: String(b.pin || "") }));
       case "admin-pin": return send(res, 200, await rpc("ajc_admin_set_pin", { ...t, p_target: String(b.target || ""), p_pin: String(b.pin || "") }));
+      case "admin-contact": return send(res, 200, await rpc("ajc_admin_contact", { ...t, p_target: String(b.target || ""), p_email: String(b.email || "").slice(0, 200), p_carrier: String(b.carrier || "none").slice(0, 20) }));
       case "GET forum": return send(res, 200, await rpc("ajc_forum_list", { ...t, p_topic: slug(req.query.topic) }));
       case "GET forum-topics": return send(res, 200, await rpc("ajc_forum_topics", t));
       case "forum-topic-create": return send(res, 200, await rpc("ajc_forum_topic_create", { ...t, p_title: String(b.title || ""), p_description: String(b.description || ""), p_body: String(b.body || ""), p_target: target(b.caregiver) }));
