@@ -54,3 +54,17 @@ npm run dev      # local
 npm run build    # generates PNG icons from public/icons/*.svg, type-checks, builds to dist/
 ```
 Deployed on Vercel (Vite preset). Remotion is used under its free license for individuals and small teams.
+
+## December 2026 additions
+
+- **Recipes** (Care → Recipes): 9 gentle bedridden exercises plus one combined *Heart-Healthy & Low-Glycemic* list built from pantry staples only. A **Today's menu** (breakfast, lunch/dinner, snack) rotates by the phone's local date; the full library is one tap away.
+- **Daily inspiration** (Forum only) advances by local date (epoch-day modulo 13); all 13 can be browsed.
+- **Forum topic board** (`forum_topics`): Prayer requests (Jodi's pinned message spot) and The app are built in. Unlocked caregivers create topics; Jodi pins and deletes. Migration `003`.
+- **Work schedule** (`schedule`, `004`): Jodi edits it; unlocked caregivers view it. The server works out who is next (`ajc_next_up`).
+- **Automatic clock in/out** (`005`): `_ajc_schedule_sync()` runs every minute from **pg_cron** (free; Vercel Hobby crons are daily only), and again on every app load. At a shift's end the caregiver is clocked out. The app opens a pre-filled group text to Jodi and the next caregiver; manual Clock Out does the same. iPhone web apps can't send texts silently, so the caregiver taps Send.
+- **Medication alarms** (`med_log`, `006`; Care → Med Alarms):
+  - **Shift notes and updates are the source of truth.** Saved text naming Lorazepam, Morphine or Hydrocodone is parsed server-side (`api/_medparse.js`). It uses the time written on the line, or the save time.
+  - Lorazepam: next dose +8 h. Hydrocodone: Morphine next at +4 h. Morphine: Hydrocodone next at +4 h.
+  - Note-sourced entries store no note text.
+  - In-app chime, notification and vibration ring for the clocked-in caregiver.
+  - `GET /api/med-ics?scope=next|24h` returns iPhone Calendar files with alerts 5 minutes before and at the due time. These ring even when the app is closed.
