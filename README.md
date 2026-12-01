@@ -68,3 +68,8 @@ Deployed on Vercel (Vite preset). Remotion is used under its free license for in
   - Note-sourced entries store no note text.
   - In-app chime, notification and vibration ring for the clocked-in caregiver.
   - `GET /api/med-ics?scope=next|24h` returns iPhone Calendar files with alerts 5 minutes before and at the due time. These ring even when the app is closed.
+- **Google Calendar bridge** (`007`):
+  - Each saved shift note (one event per caregiver per day; edits update it), shift update and med dose is written by database triggers into `public.cal_updates`. It keeps the exact caregiver-typed text, with `gcal_event_id` and `gcal_synced_at`.
+  - A Grok Bot routine (Supabase + Google Calendar connectors) runs every 5 minutes. It calls `gcal_pending()`, then creates, updates or deletes the event on smiles2322@gmail.com, and calls `gcal_mark_synced(id, event_id)` (or `gcal_mark_deleted(id)`).
+  - Caregivers also get a one-tap "Open in Google Calendar" link right after saving.
+  - Jodi gets a private, rotatable feed at `/api/calendar-feed?token=…` (Menu → Google Calendar).

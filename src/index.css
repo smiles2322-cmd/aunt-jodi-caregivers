@@ -388,3 +388,9 @@ input[type="tel"], input[type="password"] { width: 100%; min-height: 48px; borde
 .med-insert p { margin: 0 0 6px; }
 .med-insert-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .med-insert-time { font: inherit; font-size: 16px; padding: 6px 8px; border-radius: 10px; border: 1px solid #D9D2C7; background: #fff; }
+.gcal-saved { margin-top: 10px; background: #EEF3FB; border-radius: 12px; padding: 10px 12px; }
+.gcal-saved p { margin: 0 0 8px; }
+.gcal-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.gcal-row .btn { flex: 1; text-align: center; }
+.med-logged .med-logged-gcal { text-align: center; }
+.feed-url { font: inherit; font-size: 13px; width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1px solid #D9D2C7; background: #FAF7F2; }
