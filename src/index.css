@@ -440,9 +440,9 @@ input[type="tel"], input[type="password"] { width: 100%; min-height: 48px; borde
 .print-center .print-actions { display: flex; gap: 16px; margin: 8px 0 0; }
 .print-center .print-go { margin-top: 14px; }
 .print-overlay { position: fixed; inset: 0; z-index: 80; background: #ece7e0; overflow: auto; padding: 16px 16px 40px; }
-body.print-mode { background: #ece7e0; overflow: auto; }
-body.print-mode .app { display: none !important; }
-body.print-mode .print-overlay { position: static; inset: auto; overflow: visible; min-height: 100vh; }
+body.printing-admin-report { background: #ece7e0; overflow: auto; }
+body.printing-admin-report .app { display: none !important; }
+body.printing-admin-report .print-overlay { position: static; inset: auto; overflow: visible; min-height: 100vh; }
 .print-toolbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #ece7e0; padding: 8px 0 14px; }
 .print-doc { max-width: 740px; margin: 0 auto; background: #fff; color: #1a1410; padding: 36px 40px 48px; box-shadow: 0 8px 28px -16px rgba(26, 20, 16, .4); font: 12.5pt/1.45 "Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif; }
 .print-mast { border-bottom: 2px solid #1a1410; padding-bottom: 12px; margin-bottom: 22px; }
@@ -475,8 +475,8 @@ body.print-mode .print-overlay { position: static; inset: auto; overflow: visibl
 @media print {
   @page { size: letter; margin: 0.6in; }
   html, body { background: #fff !important; }
-  body.print-mode .app, body.print-mode .print-toolbar, body.print-mode .print-center, body.print-mode .tabs, body.print-mode .top, body.print-mode nav { display: none !important; }
-  body.print-mode .print-overlay {
+  body.printing-admin-report .app, body.printing-admin-report .print-toolbar, body.printing-admin-report .print-center, body.printing-admin-report .tabs, body.printing-admin-report .top, body.printing-admin-report nav { display: none !important; }
+  body.printing-admin-report .print-overlay {
     display: block !important;
     position: static !important;
     inset: auto !important;
@@ -485,8 +485,8 @@ body.print-mode .print-overlay { position: static; inset: auto; overflow: visibl
     padding: 0 !important;
     box-shadow: none !important;
   }
-  body.print-mode { overflow: visible !important; }
-  body.print-mode #print-root, body.print-mode .print-doc {
+  body.printing-admin-report { overflow: visible !important; }
+  body.printing-admin-report #print-root, body.printing-admin-report .print-doc {
     display: block !important;
     position: static !important;
     max-width: none !important;
@@ -501,4 +501,45 @@ body.print-mode .print-overlay { position: static; inset: auto; overflow: visibl
   .print-sec:first-of-type { break-before: auto; }
   .print-card, .print-group, .print-checks li, tr { break-inside: avoid; page-break-inside: avoid; }
   a[href]::after { content: none !important; }
+}
+
+
+/* ---- Training certificates + Jodi's quiz-pass board ---- */
+.certificate-block { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(90,60,40,.12); }
+.cert-canvas { display: block; width: 100%; height: auto; border: 1px solid #d4cdc4; border-radius: 8px; background: #fffbf5; }
+.cert-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.training-passes .pass-notices { list-style: none; padding: 0; margin: 10px 0 14px; display: grid; gap: 8px; }
+.pass-notice { background: #e3f1e6; color: #1c4a2c; border-radius: 12px; padding: 10px 12px; font-size: 14.5px; }
+.pass-table-wrap { overflow-x: auto; }
+.pass-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.pass-table th, .pass-table td { text-align: left; vertical-align: top; padding: 8px 10px 8px 0; border-bottom: 1px solid rgba(90,60,40,.12); }
+.pass-table td.pending { color: var(--muted, #6b5a4e); }
+.cert-print-overlay { position: fixed; inset: 0; z-index: 90; background: #ece7e0; overflow: auto; padding: 16px; }
+body.printing-certificate { background: #ece7e0; overflow: auto; }
+body.printing-certificate .app { display: none !important; }
+body.printing-certificate .cert-print-overlay { position: static; inset: auto; overflow: visible; min-height: 100vh; }
+.cert-toolbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #ece7e0; padding: 8px 0 14px; }
+.cert-print-doc { max-width: 960px; margin: 0 auto; background: #fff; padding: 12px; }
+.cert-print-doc img { width: 100%; height: auto; display: block; }
+.cert-fallback { text-align: center; padding: 48px 24px; color: #1a1410; }
+.cert-fallback .cert-name { font: 700 28pt Fraunces, Palatino, "Times New Roman", serif; margin: 8px 0; }
+.cert-fallback .cert-mod { font: italic 18pt Fraunces, Palatino, "Times New Roman", serif; }
+
+@media print {
+  body.printing-certificate .app,
+  body.printing-certificate .cert-toolbar,
+  body.printing-certificate header.top,
+  body.printing-certificate nav.tabs,
+  body.printing-certificate nav { display: none !important; }
+  body.printing-certificate .cert-print-overlay {
+    display: block !important; position: static !important; inset: auto !important;
+    background: #fff !important; overflow: visible !important; padding: 0 !important;
+  }
+  body.printing-certificate #cert-print-root, body.printing-certificate .cert-print-doc {
+    display: block !important; position: static !important; max-width: none !important;
+    margin: 0 !important; padding: 0 !important; background: #fff !important; box-shadow: none !important;
+  }
+  body.printing-certificate #cert-print-root img { width: 100%; height: auto; }
+  body.printing-admin-report .cert-print-overlay,
+  body.printing-certificate .print-overlay { display: none !important; }
 }

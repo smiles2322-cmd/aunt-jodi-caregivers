@@ -17,10 +17,10 @@ type PickState = {
   schedule: boolean;
   menu: boolean; recipes: boolean; exercise: boolean;
   checklist: boolean; signed: boolean;
-  notes: boolean; meds: boolean; forum: boolean;
+  notes: boolean; meds: boolean; forum: boolean; training: boolean;
 };
-const ALL_ON: PickState = { schedule: true, menu: true, recipes: true, exercise: true, checklist: true, signed: true, notes: true, meds: true, forum: true };
-const ALL_OFF: PickState = { schedule: false, menu: false, recipes: false, exercise: false, checklist: false, signed: false, notes: false, meds: false, forum: false };
+const ALL_ON: PickState = { schedule: true, menu: true, recipes: true, exercise: true, checklist: true, signed: true, notes: true, meds: true, forum: true, training: true };
+const ALL_OFF: PickState = { schedule: false, menu: false, recipes: false, exercise: false, checklist: false, signed: false, notes: false, meds: false, forum: false, training: false };
 
 type PrintData = {
   printed_at: string; range: string; since: string;
@@ -33,6 +33,7 @@ type PrintData = {
     log: { med: string; at: string; by: string | null; note: string; source: string }[];
   };
   signatures: { caregiver: string; initials: string; shift_date: string; start_time: string; end_time: string; at: string; done: number; total: number }[];
+  training?: { name: string; role: string; modules: { id: string; score: number | null; passed: boolean; passed_at: string | null }[] }[];
   forum: { slug: string; title: string; description: string; pinned: boolean; posts: { author: string; body: string; pinned: boolean; at: string; replies: { author: string; body: string; at: string }[] }[] }[];
 };
 
@@ -58,13 +59,19 @@ export default function PrintCenter() {
       const d = await r.json().catch(() => ({}));
       if (r.status === 401 || r.status === 403) throw new Error(d.error === "forbidden" ? "Only Jodi can print from Admin." : "Please unlock as Jodi first.");
       if (!r.ok) throw new Error(d.error || `error ${r.status}`);
-      setData(d as PrintData); setOpen(true);
+      let training = d.training;
+      try {
+        const tr = await fetch("/api/admin/training", { credentials: "same-origin", cache: "no-store" });
+        if (tr.ok) { const td = await tr.json(); training = td.caregivers || training; }
+      } catch { /* print-data alone is enough if training report is down */ }
+      setData({ ...d, training } as PrintData); setOpen(true);
     } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
   useEffect(() => {
     if (!open) return;
     const prev = document.body.className;
-    document.body.classList.add("print-mode");
+    document.body.classList.add("printing-admin-report");
+    document.body.classList.remove("printing-certificate");
     const onAfter = () => { /* stay in preview so Jodi can print again */ };
     addEventListener("afterprint", onAfter);
     return () => { document.body.className = prev; removeEventListener("afterprint", onAfter); };
@@ -95,6 +102,7 @@ export default function PrintCenter() {
         <label><input type="checkbox" checked={pick.notes} onChange={() => toggle("notes")} /> Shift Notes / Updates &amp; Handoffs</label>
         <label><input type="checkbox" checked={pick.meds} onChange={() => toggle("meds")} /> Med List / Next Due Times &amp; Recent Doses</label>
         <label><input type="checkbox" checked={pick.forum} onChange={() => toggle("forum")} /> Forum Topics</label>
+        <label><input type="checkbox" checked={pick.training} onChange={() => toggle("training")} /> Training &amp; Quiz Passes</label>
       </fieldset>
       <fieldset className="print-range">
         <legend className="eyebrow">Date range for shift notes, handoffs, med log and signed checklists</legend>
@@ -130,6 +138,7 @@ function PrintPreview({ pick, data, onClose }: { pick: PickState; data: PrintDat
         {pick.notes && <NotesSection notes={data.notes} handoffs={data.handoffs} range={data.range} />}
         {pick.meds && <MedSection meds={data.meds} range={data.range} />}
         {pick.forum && <ForumSection topics={data.forum} at={data.printed_at} />}
+        {pick.training && <TrainingPrintSection people={data.training || []} />}
         <footer className="print-foot">Aunt Jodi's Caregivers · printed {printed} · For the care team only</footer>
       </article>
     </div>
@@ -358,6 +367,35 @@ function ForumSection({ topics, at }: { topics: PrintData["forum"]; at: string }
           </div>
         ))}
       </div>
+    </section>
+  );
+}
+
+function TrainingPrintSection({ people }: { people: NonNullable<PrintData["training"]> }) {
+  const mods = [
+    { id: "cpr", name: "Adult First Aid, CPR, and AED" },
+    { id: "fire", name: "Home Fire Safety and Evacuation" },
+  ];
+  return (
+    <section className="print-sec">
+      <h2>Training &amp; Quiz Passes</h2>
+      <p className="print-lead">Required quizzes. Pass with 80%. Completion times are America/Chicago.</p>
+      {!people.length ? <p>No training records yet.</p> : (
+        <table className="print-table">
+          <thead><tr><th>Caregiver</th>{mods.map((m) => <th key={m.id}>{m.name}</th>)}</tr></thead>
+          <tbody>{people.map((p) => (
+            <tr key={p.name}>
+              <td>{p.name}{p.role === "admin" ? " · admin" : ""}</td>
+              {mods.map((m) => {
+                const row = (p.modules || []).find((x) => x.id === m.id);
+                if (row?.passed) return <td key={m.id}>Passed {row.score}%{row.passed_at ? ` · ${stamp(row.passed_at)}` : ""}</td>;
+                if (row?.score != null) return <td key={m.id}>Last {row.score}% · not yet passed</td>;
+                return <td key={m.id}>Pending</td>;
+              })}
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
     </section>
   );
 }
