@@ -6,7 +6,11 @@ call links, the full caregiver checklist with signature, daily inspiration, and 
 - **Home**: pick your name (Jodi, Noemi, Tammy, Sharon, Sandi, Becky, Grace, Bekah, Keith) and unlock with your own PIN,
   then Clock in / Clock out, shift updates (type or speak), quick shift taps, On now, call links, arrival/departure
   tracking, and a Lock / switch caregiver button. Jodi (admin) also gets the Team panel: everyone's records + PIN resets.
-- **Care**: 7-section, 39-item checklist, initials + drawn signature, Sign and Send, signed history.
+- **Care**: two tabs.
+  - *Checklist*: 7-section, 39-item checklist, initials + drawn signature, Sign and Send, signed history (unlock with PIN).
+  - *Recipes* (public reference, no PIN): Gentle exercises for a bedridden patient, Low-glycemic meal & snack ideas,
+    Heart-healthy meal & snack ideas (`src/recipes.ts`). Home's "Bed workout" / "Meals and snacks" taps still log to
+    the shift and then open the matching Recipes section.
 - **Forum**: three topics.
   - *Daily inspiration* (public): animated daily inspiration (Remotion Player) + all 13 Bible verses and encouragements.
   - *Prayer requests* and *The app (Technical issues, Q&A, suggestions, etc.)* (care team only, after unlocking):

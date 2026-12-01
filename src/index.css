@@ -273,3 +273,18 @@ input[type="tel"], input[type="password"] { width: 100%; min-height: 48px; borde
 .replies .post-body { margin: 4px 0; font-size: 14.5px; }
 .reply-box { margin-top: 10px; display: grid; gap: 8px; }
 .reply-box textarea { min-height: 80px; }
+
+/* ---- Care › Recipes ---- */
+.topic-tabs.two { grid-template-columns: 1fr 1fr; }
+.recipe-pills { margin: 0; display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 6px; }
+.recipe-pills .pill { min-width: 0; justify-content: center; padding: 6px 8px; min-height: 42px; font-size: 13px; line-height: 1.15; text-align: center; white-space: normal; }
+.recipe-head h3 { margin: 2px 0 6px; font-size: 22px; line-height: 1.2; }
+.safety { margin: 10px 0 0; background: var(--clay-soft); color: var(--cedar); border-radius: 14px; padding: 11px 13px; font-size: 14px; line-height: 1.45; font-weight: 500; }
+.tips { margin: 0; padding-left: 20px; display: grid; gap: 7px; line-height: 1.45; color: var(--ink); font-size: 15px; }
+.num-badge { flex: none; width: 26px; height: 26px; border-radius: 99px; background: var(--sand); color: var(--clay-deep); font: 700 13px/26px var(--sans); text-align: center; }
+.acc-body { padding: 0 18px 16px 54px; line-height: 1.5; }
+.acc-body p { margin: 0 0 6px; }
+.reps { display: inline-block; background: var(--ok-soft); color: var(--ok); font-weight: 600; font-size: 13px; padding: 4px 10px; border-radius: 99px; }
+.meals { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.meals li { display: grid; gap: 3px; padding: 11px 13px; border-radius: 14px; background: #FFFEFB; border: 1px solid var(--line); line-height: 1.4; }
+.meals li span { color: var(--mute); font-size: 14px; }
