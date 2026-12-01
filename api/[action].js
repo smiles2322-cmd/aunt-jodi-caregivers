@@ -78,6 +78,34 @@ export function icsText(doses, now = Date.now()) {
     "X-WR-CALNAME:Aunt Jodi meds", ...ev, "END:VCALENDAR"].join("\r\n") + "\r\n";
 }
 
+// ---- Private calendar feed (subscribe in Google Calendar "From URL" or iPhone "Add Subscription Calendar") ----
+const fold = (line) => { const out = []; let s = line; while (Buffer.byteLength(s) > 74) { let n = 74; while (Buffer.byteLength(s.slice(0, n)) > 74) n--; out.push(s.slice(0, n)); s = " " + s.slice(n); } out.push(s); return out.join("\r\n"); };
+const icsEsc = (v) => String(v ?? "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+export function feedText(rows, now = Date.now()) {
+  const z = (v) => new Date(v).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const ev = [];
+  const foot = (r) => `\n\n— ${r.caregiver || "Caregiver"} · Aunt Jodi's Caregivers\nhttps://aunt-jodi-caregivers.vercel.app`;
+  for (const r of rows) {
+    const at = new Date(r.at).getTime();
+    ev.push(["BEGIN:VEVENT", `UID:ajc-${r.id}@aunt-jodi-caregivers.vercel.app`, `DTSTAMP:${z(now)}`, `LAST-MODIFIED:${z(r.updated_at || r.at)}`,
+      `DTSTART:${z(at)}`, `DTEND:${z(at + 5 * 60e3)}`, `SUMMARY:${icsEsc(r.title)}`, `DESCRIPTION:${icsEsc(r.body + foot(r))}`, "END:VEVENT"]);
+  }
+  // Upcoming med due times (latest dose of each schedule only) with alerts 5 min before and at the due time.
+  const latest = {};
+  for (const r of rows) if (r.kind === "med" && r.next_due) { const k = r.next_med === "lorazepam" ? "lorazepam" : "rotation"; if (!latest[k] || new Date(r.at) > new Date(latest[k].at)) latest[k] = r; }
+  for (const [k, r] of Object.entries(latest)) {
+    const due = new Date(r.next_due).getTime(); if (due < now - 3600e3) continue;
+    const name = MEDS[r.next_med] || r.next_med;
+    ev.push(["BEGIN:VEVENT", `UID:ajc-due-${k}-${z(due)}@aunt-jodi-caregivers.vercel.app`, `DTSTAMP:${z(now)}`, `DTSTART:${z(due)}`, `DTEND:${z(due + 15 * 60e3)}`,
+      `SUMMARY:${icsEsc(name + " due for Aunt Jodi")}`, `DESCRIPTION:${icsEsc(r.body + foot(r))}`,
+      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsEsc(name + " due in 5 minutes")}`, "TRIGGER:-PT5M", "END:VALARM",
+      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${icsEsc(name + " due now")}`, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT"]);
+  }
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Aunt Jodi's Caregivers//Updates feed//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "X-WR-CALNAME:Aunt Jodi caregiver updates", "X-WR-TIMEZONE:America/Chicago", "REFRESH-INTERVAL;VALUE=DURATION:PT15M", "X-PUBLISHED-TTL:PT15M",
+    ...ev.map((e) => e.map(fold).join("\r\n")), "END:VCALENDAR"].join("\r\n") + "\r\n";
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -110,6 +138,15 @@ export default async function handler(req, res) {
       setCookie(res, "", 0);
       return send(res, 200, { ok: true });
     }
+    if (action === "calendar-feed" && isGet) {
+      // Secret-token feed: no PIN cookie (calendar apps can't log in). The token is 48 hex chars, rotatable by Jodi.
+      const ft = typeof req.query.token === "string" && /^[a-f0-9]{48}$/.test(req.query.token) ? req.query.token : null;
+      if (!ft) return send(res, 401, { error: "unauthorized" });
+      const rows = await rpc("ajc_cal_feed", { p_feed: ft });
+      res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+      res.setHeader("Content-Disposition", 'inline; filename="aunt-jodi-updates.ics"');
+      res.statusCode = 200; return res.end(feedText(rows || []));
+    }
     // ---- everything below needs a valid session ----
     if (!token) return send(res, 401, { error: "unauthorized" });
     const t = { p_token: token };
@@ -121,6 +158,8 @@ export default async function handler(req, res) {
         return send(res, 200, { ...st, next_up });
       }
       case "schedule-sync": return send(res, 200, await rpc("ajc_schedule_sync", t));
+      case "GET cal-feed-token": return send(res, 200, await rpc("ajc_cal_feed_token", { ...t, p_rotate: false }));
+      case "cal-feed-token": return send(res, 200, await rpc("ajc_cal_feed_token", { ...t, p_rotate: b.rotate === true }));
       case "GET meds": return send(res, 200, await rpc("ajc_meds", t));
       case "GET med-ics": {
         const scope = req.query.scope === "24h" ? "24h" : "next";
