@@ -420,3 +420,5 @@ input[type="tel"], input[type="password"] { width: 100%; min-height: 48px; borde
 .ct-clock-inline { font-variant-numeric: tabular-nums; }
 .handoff-receipt { background: #e6f4ea; border: 1px solid #9fd3ad; color: #1e5631; }
 .handoff-receipt p { margin: 0; }
+.med-status-list .med-documented { display: block; width: 100%; font-size: 13px; color: var(--muted, #6b5a4e); margin-top: 2px; }
+.med-status-list li { flex-wrap: wrap; }

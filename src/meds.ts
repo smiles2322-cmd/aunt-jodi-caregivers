@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
-import { TZ, ctYMD } from "./tz";
-import { api, getStore, subscribe, fmtTime } from "./store";
+import { TZ, ctYMD, fmtTimeZ } from "./tz";
+import { api, getStore, subscribe } from "./store";
 
 export type Med = "lorazepam" | "morphine" | "hydrocodone";
 export const MED_LABEL: Record<Med, string> = { lorazepam: "Lorazepam", morphine: "Morphine", hydrocodone: "Hydrocodone" };
 export type MedEntry = { id: string; med: Med; at: string; by: string | null; note: string; source: string; mine: boolean };
 export type MedState = {
   now: string;
-  lorazepam: { every_h: 8; last: { at: string; by: string | null; note: string } | null; next_med: "lorazepam"; due: string | null };
-  rotation: { every_h: 4; last: { med: Med; at: string; by: string | null; note: string } | null; next_med: Med | null; due: string | null };
+  lorazepam: { every_h: 8; last: { at: string; by: string | null; note: string; source?: string } | null; next_med: "lorazepam"; due: string | null };
+  rotation: { every_h: 4; last: { med: Med; at: string; by: string | null; note: string; source?: string } | null; next_med: Med | null; due: string | null };
   log: MedEntry[];
 };
-export type DueItem = { key: "lorazepam" | "rotation"; med: Med; due: Date; every: number };
+export type DueItem = { key: "lorazepam" | "rotation"; med: Med; due: Date; every: number; last?: { med: Med; at: string; by: string | null; source?: string } };
 
 // ---------- shared, PIN-session-only med state (polled every 30 s while unlocked) ----------
 let state: MedState | null = null; let err = ""; let timer: number | undefined; const subs = new Set<() => void>();
@@ -41,8 +41,8 @@ subscribe(() => { const who = getStore().server?.me.name; if (who !== lastWho) {
 export function dueItems(m: MedState | null): DueItem[] {
   if (!m) return [];
   const out: DueItem[] = [];
-  if (m.lorazepam.due) out.push({ key: "lorazepam", med: "lorazepam", due: new Date(m.lorazepam.due), every: 8 });
-  if (m.rotation.due && m.rotation.next_med) out.push({ key: "rotation", med: m.rotation.next_med, due: new Date(m.rotation.due), every: 4 });
+  if (m.lorazepam.due) out.push({ key: "lorazepam", med: "lorazepam", due: new Date(m.lorazepam.due), every: 8, last: m.lorazepam.last ? { med: "lorazepam", ...m.lorazepam.last } : undefined });
+  if (m.rotation.due && m.rotation.next_med) out.push({ key: "rotation", med: m.rotation.next_med, due: new Date(m.rotation.due), every: 4, last: m.rotation.last || undefined });
   return out.sort((a, b) => a.due.getTime() - b.due.getTime());
 }
 
@@ -54,7 +54,7 @@ export function countdown(due: Date, now = Date.now()) {
 }
 export const dueText = (d: Date) => {
   const today = ctYMD() === ctYMD(d);
-  return (today ? "" : d.toLocaleDateString("en-US", { timeZone: TZ, weekday: "short" }) + " ") + fmtTime(d.toISOString());
+  return (today ? "" : d.toLocaleDateString("en-US", { timeZone: TZ, weekday: "short" }) + " ") + fmtTimeZ(d);
 };
 
 // ---------- alarm sound (Web Audio; iPhone needs one tap first to allow sound) ----------
