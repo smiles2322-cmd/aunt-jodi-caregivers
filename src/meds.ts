@@ -111,7 +111,7 @@ export async function copyText(t: string) {
 }
 
 // ---------- "dose logged" confirmation (shown app-wide right after any dose is logged) ----------
-export type LoggedBanner = { med: Med; at: string; next: DueItem | null };
+export type LoggedBanner = { med: Med; at: string; next: DueItem | null; by?: string };
 let logged: LoggedBanner | null = null;
 export const getLogged = () => logged;
 export function setLogged(l: LoggedBanner | null) { logged = l; emit(); }

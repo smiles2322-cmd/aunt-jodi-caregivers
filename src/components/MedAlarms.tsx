@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { api, errText, refresh, useStore, fmtTime } from "../store";
+import { api, errText, refresh, useStore, fmtTime, getStore } from "../store";
 import Unlock from "./Unlock";
+import { gcalLink, APP_FOOT } from "../gcal";
 import { ILock } from "./Icons";
 import {
   MED_LABEL, type Med, type DueItem, useMeds, loadMeds, dueItems, countdown, dueText,
@@ -15,7 +16,7 @@ export async function announceLogged(list: Logged[] | undefined) {
   await loadMeds();
   const last = [...list].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())[0];
   const next = dueItems(getMeds()).find((d) => d.key === (last.med === "lorazepam" ? "lorazepam" : "rotation")) || null;
-  setLogged({ med: last.med, at: last.at, next });
+  setLogged({ med: last.med, at: last.at, next, by: getStore().server?.me.name });
 }
 
 export async function giveMed(med: Med, note = "", at?: Date) {
@@ -23,7 +24,7 @@ export async function giveMed(med: Med, note = "", at?: Date) {
   await loadMeds(); refresh();
   // Show the one-tap iPhone Calendar alarm for the NEXT dose right away.
   const next = dueItems(getMeds()).find((d) => d.key === (med === "lorazepam" ? "lorazepam" : "rotation")) || null;
-  setLogged({ med, at: (at || new Date()).toISOString(), next });
+  setLogged({ med, at: (at || new Date()).toISOString(), next, by: getStore().server?.me.name });
   return r;
 }
 
@@ -253,6 +254,9 @@ export function MedLogged() {
     <div className="med-logged" role="status">
       <p className="med-logged-title"><strong>{MED_LABEL[l.med]} logged</strong> at {fmtTime(l.at)}.{n ? <> Next: <strong>{MED_LABEL[n.med]}</strong> due {dueText(n.due)}.</> : null}</p>
       {n && <a className="btn primary med-logged-ics" href={icsHref("next", n.key)}>Add next {MED_LABEL[n.med]} alarm to iPhone Calendar</a>}
+      {n && <a className="btn secondary med-logged-gcal" target="_blank" rel="noopener" href={gcalLink({
+        title: `${MED_LABEL[n.med]} due for Aunt Jodi`, start: n.due, minutes: 15,
+        details: `${MED_LABEL[l.med]} given at ${fmtTime(l.at)} by ${l.by || "caregiver"}. Next: ${MED_LABEL[n.med]} due at ${fmtTime(n.due.toISOString())}.` + APP_FOOT(l.by || "Caregiver") })}>Open in Google Calendar</a>}
       <div className="med-logged-row">
         <a className="btn secondary med-logged-24" href={icsHref("24h")}>Add next 24h schedule to Calendar</a>
         {n && <button className="btn secondary med-logged-copy" onClick={async () => setCopied(await copyText(reminderText([n])))}>{copied ? "Copied" : "Copy for Reminders"}</button>}

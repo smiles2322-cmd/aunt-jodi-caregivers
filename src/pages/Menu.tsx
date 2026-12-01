@@ -3,6 +3,7 @@ import { useStore, setLocal, lock, fmtDay } from "../store";
 import { isIOS } from "../sms";
 import { ChangePin } from "../components/Unlock";
 import { ILock } from "../components/Icons";
+import CalendarFeed from "../components/CalendarFeed";
 
 export default function Menu() {
   const s = useStore();
@@ -31,6 +32,7 @@ export default function Menu() {
         ) : <p className="small muted">Locked. Unlock on Home to see your own records.</p>}
       </section>
       {srv && showPin && <ChangePin onDone={() => setShowPin(false)} />}
+      {srv?.me.role === "admin" && !srv.me.must_change && <CalendarFeed />}
       <section className="card">
         <div className="card-head"><h3>Aunt Jodi's home spot</h3></div>
         <p className="muted">{s.local.home ? `Saved on this phone ${fmtDay(s.local.home.setAt)}. Arrival circle: ${s.local.home.radius} m.` : "Not set. Set it from Home › Here while standing at the house."}</p>

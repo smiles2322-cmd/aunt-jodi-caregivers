@@ -5,6 +5,7 @@ import { getFix, lastFix, message, onGeo, startWatch, stopWatch, where } from ".
 import { isIOS, smsGroupLink, smsLink } from "../sms";
 import { departText } from "../clockout";
 import Schedule from "../components/Schedule";
+import { gcalLink, addedText, APP_FOOT } from "../gcal";
 import { MedStatus, announceLogged, type Logged } from "../components/MedAlarms";
 import { MED_LABEL, type Med } from "../meds";
 import { IClock, IMic, IMsg, IPhone, IPin, ILock } from "../components/Icons";
@@ -57,6 +58,7 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
   const [draft, setDraft] = useState(mine.notes || "");
   const nowHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
   const [medAt, setMedAt] = useState(nowHM);
+  const [gcal, setGcal] = useState<{ title: string; text: string; at: string } | null>(null);
   const [medAtSet, setMedAtSet] = useState(false); // until the caregiver picks a time, use "now"
   /** Quick-insert: adds "Gave Morphine at 2:15 PM." to the note. Saving the note logs it and sets the next alarm. */
   function insertMed(m: Med) {
@@ -132,7 +134,10 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
   }
   async function saveNotes() {
     try {
+      const prev = mine.notes || "";
       const r = await act("notes", { body: draft }) as { meds_logged?: Logged[] }; setSaved(true); setTimeout(() => setSaved(false), 1600);
+      const added = addedText(prev, draft).trim();
+      if (draft.trim()) setGcal({ title: `Shift notes: ${me} for Aunt Jodi`, text: added || draft.trim(), at: new Date().toISOString() });
       // The server logs any dose written in the new lines; show the one-tap iPhone Calendar alarm for the next dose.
       await announceLogged(r?.meds_logged);
     } catch (e) { setMsg(errText(e)); }
@@ -146,7 +151,7 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
   }
   function quick(a: string) {
     if (a === "Add signature") return go("care");
-    act("log", { text: a }).catch((e) => setMsg(errText(e)));
+    act("log", { text: a }).then(() => setGcal({ title: `Update from ${me}: ${a}`, text: a, at: new Date().toISOString() })).catch((e) => setMsg(errText(e)));
     if (a === "Call us first") callRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     if (a === "Bed workout" || a === "Meals and snacks") {
       // Still logged above; also open the matching Recipes section under Care.
@@ -238,6 +243,15 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
           <button className="btn secondary" onClick={speak}><IMic /> Speak</button>
           <button className="btn primary" onClick={saveNotes}>Save</button>
         </div>
+        {gcal && (
+          <div className="gcal-saved">
+            <p className="small"><strong>Saved.</strong> It's also queued for the family Google Calendar. To add it now with your exact words:</p>
+            <div className="gcal-row">
+              <a className="btn secondary gcal-open" target="_blank" rel="noopener" href={gcalLink({ title: gcal.title, details: gcal.text + APP_FOOT(me), start: new Date(gcal.at) })}>Open in Google Calendar</a>
+              <button className="link" onClick={() => setGcal(null)}>Done</button>
+            </div>
+          </div>
+        )}
         <div className="med-insert" aria-label="Add a medicine to your note">
           <p className="small"><strong>Add a med to your note</strong> · saving sets the next alarm</p>
           <div className="med-insert-row">
