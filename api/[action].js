@@ -7,7 +7,7 @@ const KEY = process.env.SUPABASE_ANON_KEY;
 const COOKIE = "ajc_session";
 const WEEK = 7 * 24 * 3600;
 
-const STATUS = { unauthorized: 401, bad_pin: 401, no_pin: 401, forbidden: 403, must_change: 403, locked: 429, already_setup: 409, bad_confirm: 403, not_found: 404, bad_input: 400 };
+const STATUS = { unauthorized: 401, bad_pin: 401, no_pin: 401, forbidden: 403, must_change: 403, locked: 429, already_setup: 409, bad_confirm: 403, not_found: 404, bad_input: 400, duplicate: 409 };
 
 async function rpc(fn, args) {
   const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
@@ -28,8 +28,55 @@ function setCookie(res, token, maxAge) {
   res.setHeader("Set-Cookie", `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`);
 }
 function send(res, status, body) { res.status(status).json(body); }
+const slug = (v) => (typeof v === "string" ? v.slice(0, 48) : "");
 const uuid = (v) => (typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v) ? v : null);
 const target = (v) => (typeof v === "string" && v ? v : null);
+
+
+// ---- iPhone Calendar alarms (.ics). Calendar alerts ring even when Safari/the app is closed. ----
+const MEDS = { lorazepam: "Lorazepam", morphine: "Morphine", hydrocodone: "Hydrocodone" };
+/** Upcoming doses from the shared med state. scope "next" → the next dose (key lorazepam|rotation|all);
+ *  scope "24h" → every projected dose in the next 24 hours (Morphine/Hydrocodone alternate every 4 h, Lorazepam every 8 h). */
+import { parseMedText, newLines } from "./_medparse.js";
+
+/** Log every dose documented in new note/update text (source of truth for the med timers). Notes text itself is never shared. */
+async function logFromText(t, text) {
+  const logged = [];
+  for (const d of parseMedText(text)) {
+    try { await rpc("ajc_med_give", { ...t, p_med: d.med, p_note: "", p_at: new Date(d.at).toISOString(), p_source: "note", p_target: null }); logged.push({ med: d.med, at: new Date(d.at).toISOString(), explicit: d.explicit }); }
+    catch (e) { if (!["duplicate", "bad_input"].includes(e.code)) throw e; }
+  }
+  return logged;
+}
+
+export function planDoses(m, scope, key, now = Date.now()) {
+  const out = []; const H = 3600e3;
+  const add = (k, first, med, every, alt) => {
+    if (!first || !med) return;
+    let t = new Date(first).getTime(), cur = med;
+    if (scope === "next") { out.push({ key: k, med: cur, at: t }); return; }
+    while (t < now + 24 * H) { if (t >= now - H) out.push({ key: k, med: cur, at: t }); t += every * H; if (alt) cur = cur === "morphine" ? "hydrocodone" : "morphine"; }
+  };
+  if (key !== "lorazepam") add("rotation", m?.rotation?.due, m?.rotation?.next_med, 4, true);
+  if (key !== "rotation") add("lorazepam", m?.lorazepam?.due, "lorazepam", 8, false);
+  return out.sort((a, b) => a.at - b.at);
+}
+export function icsText(doses, now = Date.now()) {
+  const z = (ms) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const esc = (v) => String(v).replace(/[\\;,]/g, (c) => "\\" + c);
+  const ev = doses.map((d) => {
+    const name = MEDS[d.med];
+    const why = d.key === "rotation" ? "Morphine and Hydrocodone alternate every 4 hours" : "Lorazepam every 8 hours";
+    return ["BEGIN:VEVENT", `UID:ajc-${d.key}-${z(d.at)}@aunt-jodi-caregivers.vercel.app`, `DTSTAMP:${z(now)}`,
+      `DTSTART:${z(d.at)}`, `DTEND:${z(d.at + 15 * 60e3)}`, `SUMMARY:${esc(name + " due for Aunt Jodi")}`,
+      `DESCRIPTION:${esc(name + " is due (" + why + "). Give only as prescribed by the hospice team, then log it in the caregiver app.")}`,
+      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(name + " due in 5 minutes")}`, "TRIGGER:-PT5M", "END:VALARM",
+      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(name + " due now for Aunt Jodi")}`, "TRIGGER:PT0M", "END:VALARM",
+      "END:VEVENT"].join("\r\n");
+  });
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Aunt Jodi's Caregivers//Med alarms//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "X-WR-CALNAME:Aunt Jodi meds", ...ev, "END:VCALENDAR"].join("\r\n") + "\r\n";
+}
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -67,18 +114,57 @@ export default async function handler(req, res) {
     if (!token) return send(res, 401, { error: "unauthorized" });
     const t = { p_token: token };
     switch (isGet ? `GET ${action}` : action) {
-      case "GET state": return send(res, 200, await rpc("ajc_state", { ...t, p_target: target(req.query.caregiver) }));
+      case "GET state": {
+        try { await rpc("ajc_schedule_sync", t); } catch { /* auth errors surface from ajc_state below */ }
+        const st = await rpc("ajc_state", { ...t, p_target: target(req.query.caregiver) });
+        let next_up = null; try { next_up = await rpc("ajc_next_up", t); } catch { next_up = null; }
+        return send(res, 200, { ...st, next_up });
+      }
+      case "schedule-sync": return send(res, 200, await rpc("ajc_schedule_sync", t));
+      case "GET meds": return send(res, 200, await rpc("ajc_meds", t));
+      case "GET med-ics": {
+        const scope = req.query.scope === "24h" ? "24h" : "next";
+        const key = ["lorazepam", "rotation"].includes(req.query.key) ? req.query.key : "all";
+        const doses = planDoses(await rpc("ajc_meds", t), scope, key);
+        if (!doses.length) return send(res, 404, { error: "not_found" });
+        const name = scope === "24h" ? "aunt-jodi-meds-next-24h" : `${MEDS[doses[0].med]}-due`;
+        res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+        res.setHeader("Content-Disposition", `inline; filename="${name}.ics"`);
+        res.statusCode = 200; return res.end(icsText(doses));
+      }
+      case "med-give": {
+        const at = b.at ? new Date(String(b.at)) : null;
+        return send(res, 200, await rpc("ajc_med_give", { ...t, p_med: String(b.med || ""), p_note: String(b.note || "").slice(0, 400),
+          p_at: at && !isNaN(at.getTime()) ? at.toISOString() : null, p_source: "button", p_target: target(b.caregiver) }));
+      }
+      case "med-delete": return send(res, 200, await rpc("ajc_med_delete", { ...t, p_id: uuid(b.id) }));
+      case "GET schedule": return send(res, 200, await rpc("ajc_schedule", t));
+      case "schedule-add": return send(res, 200, await rpc("ajc_schedule_add", { ...t, p_weekday: Number.isInteger(b.weekday) ? b.weekday : -1, p_start: String(b.start || ""), p_end: String(b.end || ""), p_label: String(b.label || ""), p_caregiver: String(b.caregiver || "") }));
+      case "schedule-delete": return send(res, 200, await rpc("ajc_schedule_delete", { ...t, p_id: uuid(b.id) }));
       case "clock": return send(res, 200, await rpc("ajc_clock", { ...t, p_kind: b.kind, p_pos: b.pos || null, p_via: b.via || "button", p_target: target(b.caregiver) }));
-      case "notes": return send(res, 200, await rpc("ajc_save_notes", { ...t, p_body: String(b.body || ""), p_target: target(b.caregiver) }));
-      case "log": return send(res, 200, await rpc("ajc_log", { ...t, p_text: String(b.text || ""), p_target: target(b.caregiver) }));
+      case "notes": {
+        const body = String(b.body || "");
+        const prev = (await rpc("ajc_state", { ...t, p_target: null }))?.mine?.notes || "";
+        const r = await rpc("ajc_save_notes", { ...t, p_body: body, p_target: target(b.caregiver) });
+        return send(res, 200, { ...r, meds_logged: await logFromText(t, newLines(prev, body)) });
+      }
+      case "log": {
+        const text = String(b.text || "");
+        const r = await rpc("ajc_log", { ...t, p_text: text, p_target: target(b.caregiver) });
+        return send(res, 200, { ...r, meds_logged: await logFromText(t, text) });
+      }
       case "checklist": return send(res, 200, await rpc("ajc_set_checklist", { ...t, p_checked: b.checked || {}, p_target: target(b.caregiver) }));
       case "profile": return send(res, 200, await rpc("ajc_save_profile", { ...t, p_initials: String(b.initials || ""), p_signature: String(b.signature || ""), p_target: target(b.caregiver) }));
       case "sign": return send(res, 200, await rpc("ajc_sign", { ...t, p_date: String(b.date || ""), p_start: String(b.start || ""), p_end: String(b.end || ""), p_total: Number(b.total) || 0, p_target: target(b.caregiver) }));
       case "training": return send(res, 200, await rpc("ajc_training", { ...t, p_module: String(b.module || ""), p_lessons: Array.isArray(b.lessons) ? b.lessons.map(Number).filter(Number.isInteger) : [], p_score: b.score == null ? null : Number(b.score), p_target: target(b.caregiver) }));
       case "change-pin": return send(res, 200, await rpc("ajc_change_pin", { ...t, p_old: String(b.old || ""), p_new: String(b.pin || "") }));
       case "admin-pin": return send(res, 200, await rpc("ajc_admin_set_pin", { ...t, p_target: String(b.target || ""), p_pin: String(b.pin || "") }));
-      case "GET forum": return send(res, 200, await rpc("ajc_forum_list", { ...t, p_topic: String(req.query.topic || "") }));
-      case "forum-post": return send(res, 200, await rpc("ajc_forum_post", { ...t, p_topic: String(b.topic || ""), p_body: String(b.body || ""), p_parent: uuid(b.parent), p_target: target(b.caregiver) }));
+      case "GET forum": return send(res, 200, await rpc("ajc_forum_list", { ...t, p_topic: slug(req.query.topic) }));
+      case "GET forum-topics": return send(res, 200, await rpc("ajc_forum_topics", t));
+      case "forum-topic-create": return send(res, 200, await rpc("ajc_forum_topic_create", { ...t, p_title: String(b.title || ""), p_description: String(b.description || ""), p_body: String(b.body || ""), p_target: target(b.caregiver) }));
+      case "forum-topic-delete": return send(res, 200, await rpc("ajc_forum_topic_delete", { ...t, p_slug: slug(b.topic) }));
+      case "forum-topic-pin": return send(res, 200, await rpc("ajc_forum_topic_pin", { ...t, p_slug: slug(b.topic), p_pinned: !!b.pinned }));
+      case "forum-post": return send(res, 200, await rpc("ajc_forum_post", { ...t, p_topic: slug(b.topic), p_body: String(b.body || ""), p_parent: uuid(b.parent), p_target: target(b.caregiver) }));
       case "forum-delete": return send(res, 200, await rpc("ajc_forum_delete", { ...t, p_id: uuid(b.id) }));
       case "forum-pin": return send(res, 200, await rpc("ajc_forum_pin", { ...t, p_id: uuid(b.id), p_pinned: !!b.pinned }));
       default: return send(res, 404, { error: "not_found" });

@@ -13,7 +13,10 @@ export type Server = {
   me: { name: string; role: "admin" | "caregiver"; must_change: boolean };
   mine: Person; phones: { name: string; phone: string }[]; jodi_sms: string;
   on_now: { name: string; in_at: string; via: string }[]; team?: Person[];
+  next_up?: NextUp | null;
 };
+export type NextUp = { name: string; label: string; weekday: number; start: string; end: string; at: string; phone: string | null };
+export type Shift = { id: string; weekday: number; start: string; end: string; label: string; caregiver: string };
 export type Status = { caregivers: { name: string; role: string; has_pin: boolean }[]; admin_ready: boolean };
 export type HomeSpot = { lat: number; lon: number; radius: number; setAt: string };
 export type Local = { lastName?: string; home?: HomeSpot; geoAuto: boolean };
@@ -29,6 +32,7 @@ let store: Store = { status: null, server: null, loading: true, offline: false, 
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
 export const getStore = () => store;
+export const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 function patch(p: Partial<Store>) { store = { ...store, ...p }; emit(); }
 export function setLocal(fn: (l: Local) => Local) {
   const local = fn(store.local); localStorage.setItem(LKEY, JSON.stringify(local)); patch({ local });
@@ -89,7 +93,7 @@ export const ERR: Record<string, string> = {
   no_pin: "No PIN yet. Ask Jodi to set a temporary PIN for you.", pin_format: "Use 4 to 6 digits.",
   bad_confirm: "That isn't Jodi's mobile number on file.", already_setup: "Jodi's PIN is already set.",
   forbidden: "You can only change your own records.", unauthorized: "Please unlock with your PIN again.",
-  must_change: "Please choose your own PIN first.", bad_input: "Please write 1 to 2,000 characters.", not_found: "That post was removed.",
+  must_change: "Please choose your own PIN first.", bad_input: "Please write 1 to 2,000 characters.", not_found: "That topic or post was removed.", duplicate: "A topic with that name already exists.",
   already_in: "You're already clocked in.", not_in: "You're not clocked in.", no_initials: "Please save initials first.",
 };
 export const errText = (e: unknown) => (e instanceof ApiError ? ERR[e.code] || "Something went wrong. Try again." : "Can't reach the server. Check your connection.");
