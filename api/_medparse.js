@@ -15,7 +15,7 @@ const SPELL = {
 // ("did not give Morphine", "refused Lorazepam", "no morphine", "Hydrocodone due at 10", "next Morphine",
 // "Lorazepam was held"). Words elsewhere in the sentence ("...was not ready to eat") never cancel a dose.
 const NEG_BEFORE = /\b(did\s*n[o']?t(\s+(give|get|take))?|didnt(\s+(give|get|take))?|not(\s+(give|given|take|taken))?|no|never|refused|refuses|declined|held|hold|holding|skip|skipped|skipping|won'?t|will(\s+(give|get))?|should(\s+(give|get))?|needs?(\s+to\s+(give|get|have))?|due|next|later|ask(ed)?(\s+about)?|call(ed)?(\s+about)?|remind(er)?|missed|without)\s+(her\s+|the\s+|a\s+|any\s+|more\s+|dose\s+of\s+|of\s+)*$/;
-const NEG_AFTER = /^\s*(dose\s+)?((was|is|has\s+been|were)\s+)?(not\s+given|not\s+taken|refused|declined|held|skipped|missed|due|next|later|needed|pending|not\s+yet)\b/;
+const NEG_AFTER = /^\s*(dose\s+)?((was|is|has\s+been|were|still|will\s+be)\s+)?(not\s+(given|taken|due|needed|yet|until)|(is|was|were|has|had)\s*n[o']?t\s+(been\s+)?(given|taken|due|needed)|(isnt|wasnt|hasnt)\s+(been\s+)?(given|taken|due|needed)|refused|declined|held|skipped|missed|due|next|later|needed|pending|scheduled|coming\s+up)\b/;
 const TZ = "America/Chicago";
 
 function tzOffsetMin(ms) {
