@@ -440,6 +440,9 @@ input[type="tel"], input[type="password"] { width: 100%; min-height: 48px; borde
 .print-center .print-actions { display: flex; gap: 16px; margin: 8px 0 0; }
 .print-center .print-go { margin-top: 14px; }
 .print-overlay { position: fixed; inset: 0; z-index: 80; background: #ece7e0; overflow: auto; padding: 16px 16px 40px; }
+body.print-mode { background: #ece7e0; overflow: auto; }
+body.print-mode .app { display: none !important; }
+body.print-mode .print-overlay { position: static; inset: auto; overflow: visible; min-height: 100vh; }
 .print-toolbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #ece7e0; padding: 8px 0 14px; }
 .print-doc { max-width: 740px; margin: 0 auto; background: #fff; color: #1a1410; padding: 36px 40px 48px; box-shadow: 0 8px 28px -16px rgba(26, 20, 16, .4); font: 12.5pt/1.45 "Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif; }
 .print-mast { border-bottom: 2px solid #1a1410; padding-bottom: 12px; margin-bottom: 22px; }
