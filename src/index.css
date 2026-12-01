@@ -418,3 +418,5 @@ input[type="tel"], input[type="password"] { width: 100%; min-height: 48px; borde
 .handoff-done { background: #e6f4ea; color: #1e5631; border: 1px solid #9fd3ad; border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; }
 .ct-clock { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ct-clock-inline { font-variant-numeric: tabular-nums; }
+.handoff-receipt { background: #e6f4ea; border: 1px solid #9fd3ad; color: #1e5631; }
+.handoff-receipt p { margin: 0; }
