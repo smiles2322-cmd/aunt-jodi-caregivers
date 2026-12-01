@@ -155,7 +155,9 @@ export default async function handler(req, res) {
         try { await rpc("ajc_schedule_sync", t); } catch { /* auth errors surface from ajc_state below */ }
         const st = await rpc("ajc_state", { ...t, p_target: target(req.query.caregiver) });
         let next_up = null; try { next_up = await rpc("ajc_next_up", t); } catch { next_up = null; }
-        return send(res, 200, { ...st, next_up });
+        // Zero-tap shift handoffs: only Jodi and the incoming caregiver receive the outgoing caregiver's update.
+        let handoffs = { received: [], sent: [] }; try { handoffs = await rpc("ajc_handoffs", t); } catch { /* must_change etc. */ }
+        return send(res, 200, { ...st, next_up, handoffs });
       }
       case "schedule-sync": return send(res, 200, await rpc("ajc_schedule_sync", t));
       case "GET cal-feed-token": return send(res, 200, await rpc("ajc_cal_feed_token", { ...t, p_rotate: false }));

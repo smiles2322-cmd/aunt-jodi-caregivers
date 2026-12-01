@@ -14,7 +14,9 @@ export type Server = {
   mine: Person; phones: { name: string; phone: string }[]; jodi_sms: string;
   on_now: { name: string; in_at: string; via: string }[]; team?: Person[];
   next_up?: NextUp | null;
+  handoffs?: { received: Handoff[]; sent: { to: string | null; at: string; auto: boolean }[] };
 };
+export type Handoff = { id: string; from: string; to: string | null; at: string; auto: boolean; notes: string; quick: string | null };
 export type NextUp = { name: string; label: string; weekday: number; start: string; end: string; at: string; phone: string | null };
 export type Shift = { id: string; weekday: number; start: string; end: string; label: string; caregiver: string };
 export type Status = { caregivers: { name: string; role: string; has_pin: boolean }[]; admin_ready: boolean };
@@ -91,8 +93,9 @@ export async function act(action: string, body: unknown) {
 export function boot() { refreshStatus(); refresh(); }
 
 // ---------- formatting ----------
-export const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-export const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+// All app times are Aunt Jodi's time (America/Chicago), whatever zone the phone is set to.
+export const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" });
+export const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric" });
 export const ERR: Record<string, string> = {
   bad_pin: "That PIN didn't match. Try again.", locked: "Too many tries. This name is locked for 15 minutes.",
   no_pin: "No PIN yet. Ask Jodi to set a temporary PIN for you.", pin_format: "Use 4 to 6 digits.",
