@@ -1,5 +1,6 @@
 import { fmtTime, type NextUp, type Server } from "./store";
 import { where, type Fix } from "./geo";
+import { ctYMD } from "./tz";
 
 export const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -11,7 +12,7 @@ export function time12(hm: string) {
 
 /** "today", "tomorrow" or the weekday name for the next shift's local start (America/Chicago, from the server). */
 export function whenWord(n: NextUp) {
-  const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const ymd = ctYMD; // Aunt Jodi's calendar day (America/Chicago)
   const t = new Date(); const tm = new Date(t.getTime() + 864e5);
   const day = n.at.slice(0, 10);
   return day === ymd(t) ? "today" : day === ymd(tm) ? "tomorrow" : DAYS[n.weekday];

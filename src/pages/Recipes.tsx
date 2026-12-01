@@ -71,7 +71,7 @@ function Meals({ groups, tips }: { groups: MealGroup[]; tips: string[] }) {
   const [lib, setLib] = useState(() => sessionStorage.getItem("ajc-meal-lib") === "1");
   const toggle = () => { const v = !lib; setLib(v); sessionStorage.setItem("ajc-meal-lib", v ? "1" : "0"); };
   const total = groups.reduce((n, g) => n + g.items.length, 0);
-  const dateText = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const dateText = new Date().toLocaleDateString("en-US", { timeZone: "America/Chicago", weekday: "long", month: "long", day: "numeric" });
   return (
     <>
       <section className="card today-menu" data-day={day}>

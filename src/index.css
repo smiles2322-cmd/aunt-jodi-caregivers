@@ -407,3 +407,14 @@ input[type="tel"], input[type="password"] { width: 100%; min-height: 48px; borde
 .gcal-row { flex-wrap: wrap; }
 .update-row { flex-direction: column; }
 .update-row .update-input { width: 100%; box-sizing: border-box; min-height: 46px; }
+
+/* Zero-tap shift handoff (t63u) + Chicago clock */
+.handoff-card { border: 2px solid #9fd3ad; background: #f3faf5; }
+.handoff + .handoff { margin-top: 14px; padding-top: 14px; border-top: 1px dashed #b9dcc3; }
+.handoff-title { margin: 2px 0 4px; font-size: 18px; }
+.handoff-notes { white-space: pre-wrap; background: #fff; border-radius: 12px; padding: 10px 12px; border: 1px solid #d7eadc; margin: 8px 0 0; font-size: 16px; line-height: 1.45; }
+.handoff-quick { white-space: pre-wrap; margin-top: 8px; }
+.handoff.older { opacity: .85; }
+.handoff-done { background: #e6f4ea; color: #1e5631; border: 1px solid #9fd3ad; border-radius: 12px; padding: 10px 12px; margin: 6px 0 10px; }
+.ct-clock { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ct-clock-inline { font-variant-numeric: tabular-nums; }

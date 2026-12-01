@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { TZ, ctYMD } from "./tz";
 import { api, getStore, subscribe, fmtTime } from "./store";
 
 export type Med = "lorazepam" | "morphine" | "hydrocodone";
@@ -52,8 +53,8 @@ export function countdown(due: Date, now = Date.now()) {
   return ms >= 0 ? `in ${txt}` : `overdue by ${txt}`;
 }
 export const dueText = (d: Date) => {
-  const today = new Date().toDateString() === d.toDateString();
-  return (today ? "" : d.toLocaleDateString("en-US", { weekday: "short" }) + " ") + fmtTime(d.toISOString());
+  const today = ctYMD() === ctYMD(d);
+  return (today ? "" : d.toLocaleDateString("en-US", { timeZone: TZ, weekday: "short" }) + " ") + fmtTime(d.toISOString());
 };
 
 // ---------- alarm sound (Web Audio; iPhone needs one tap first to allow sound) ----------
@@ -101,7 +102,7 @@ export function notify(title: string, body: string) {
  *  Calendar alerts ring even when Safari / the app is closed and the phone is locked. PIN session required. */
 export const icsHref = (scope: "next" | "24h", key: "lorazepam" | "rotation" | "all" = "all") => `/api/med-ics?scope=${scope}&key=${key}`;
 export function reminderText(items: DueItem[]) {
-  return items.map((d) => `Give ${MED_LABEL[d.med]} to Aunt Jodi at ${d.due.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })}`).join("\n");
+  return items.map((d) => `Give ${MED_LABEL[d.med]} to Aunt Jodi at ${d.due.toLocaleString("en-US", { timeZone: TZ, weekday: "short", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}`).join("\n");
 }
 export async function copyText(t: string) {
   try { await navigator.clipboard.writeText(t); return true; } catch {
