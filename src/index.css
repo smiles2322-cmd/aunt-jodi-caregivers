@@ -405,3 +405,5 @@ input[type="tel"], input[type="password"] { width: 100%; min-height: 48px; borde
 .update-row { display: flex; gap: 8px; margin-top: 10px; }
 .update-row .update-input { flex: 1; min-width: 0; font-size: 16px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line, #ddd); background: #fff; }
 .gcal-row { flex-wrap: wrap; }
+.update-row { flex-direction: column; }
+.update-row .update-input { width: 100%; box-sizing: border-box; min-height: 46px; }
