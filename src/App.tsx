@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import ChicagoClock from "./components/ChicagoClock";
 import Home from "./pages/Home";
 import Care from "./pages/Care";
 import Training from "./pages/Training";
@@ -42,7 +43,7 @@ export default function App() {
         <div className="brand">
           <img src="/icons/caring-hands.svg" alt="" width={34} height={34} />
           <div>
-            <p className="eyebrow">Aunt Jodi's Caregivers</p>
+            <p className="eyebrow">Aunt Jodi's Caregivers · <ChicagoClock /></p>
             <h1 className="serif">{tab.title}</h1>
           </div>
         </div>

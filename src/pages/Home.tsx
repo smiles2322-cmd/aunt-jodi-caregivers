@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { QUICK_ACTIONS } from "../data";
 import { useStore, act, api, lock, setLocal, fmtTime, fmtDay, errText, saveErrText, refresh, ApiError } from "../store";
 import { getDraft, putDraft, clearDraft, draftOwners } from "../draft";
+import { ctLongDate, ctHM, ctYMD, fmtTimeZ } from "../tz";
+import ChicagoClock from "../components/ChicagoClock";
+import Handoffs from "../components/Handoffs";
 import { getFix, lastFix, message, onGeo, startWatch, stopWatch, where } from "../geo";
 import { isIOS, smsGroupLink, smsLink } from "../sms";
 import { departText } from "../clockout";
@@ -31,7 +34,7 @@ function LockedHome() {
       <section className="hero">
         <div className="hero-top">
           <div>
-            <p className="eyebrow light">{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
+            <p className="eyebrow light">{ctLongDate()} · <ChicagoClock className="ct-clock-inline" /></p>
             <h2 className="hero-title">Welcome to Aunt Jodi's Caregivers.</h2>
             <p className="hero-sub">Unlock with your name and PIN to clock in, write your shift notes and sign your checklist.</p>
           </div>
@@ -66,7 +69,7 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
   const [saving, setSaving] = useState(false);
   const [ok, setOk] = useState<{ what: string; at: string } | null>(null);
   const [saveErr, setSaveErr] = useState("");
-  const nowHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const nowHM = () => ctHM(); // Aunt Jodi's time (America/Chicago)
   const [medAt, setMedAt] = useState(nowHM);
   const [medAtSet, setMedAtSet] = useState(false); // until the caregiver picks a time, use "now"
   /** Quick-insert: adds "Gave Morphine at 2:15 PM." to the note. Saving the note logs it and sets the next alarm. */
@@ -191,14 +194,14 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
     }
   }
   const recent = mine.clock.slice(0, 5);
-  const todayLog = mine.log.filter((l) => new Date(l.at).toDateString() === new Date().toDateString());
+  const todayLog = mine.log.filter((l) => ctYMD(new Date(l.at)) === ctYMD());
 
   return (
     <div className="stack">
       <section className="hero">
         <div className="hero-top">
           <div>
-            <p className="eyebrow light">{new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
+            <p className="eyebrow light">{ctLongDate()} · <ChicagoClock className="ct-clock-inline" /></p>
             <h2 className="hero-title">{myOpen ? <>You're on, {me}.</> : <>Welcome, {me}.</>}</h2>
             <p className="hero-sub">{myOpen ? `Clocked in at ${fmtTime(myOpen.in_at)}` : "Tap Clock in when you arrive."}</p>
           </div>
@@ -213,6 +216,8 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
       </section>
       {msg && <p className="error" role="alert">{msg}</p>}
 
+      <Handoffs />
+
       {pending && (
         <section className="card notice">
           {(() => {
@@ -221,9 +226,13 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
             const other = t.to[1];
             return (<>
               <p className="eyebrow">{pending.sched ? (pending.kind === "arrive" ? "Clocked in from the schedule" : "Shift ended: clocked out from the schedule") : pending.auto ? (pending.kind === "arrive" ? "Arrival detected" : "Departure detected") : pending.kind === "depart" ? "Clock out text" : "Text Jodi"}</p>
+              {pending.kind === "depart" && (() => {
+                const sent = (srv.handoffs?.sent || []).find((h) => Math.abs(new Date(h.at).getTime() - new Date(pending.at).getTime()) < 10 * 60e3);
+                return <p className="handoff-done" role="status"><strong>✓ Your saved update was already shared in the app{sent ? ` at ${fmtTimeZ(sent.at)}` : ""}</strong> with Jodi{sent?.to ? ` and ${sent.to}` : " and whoever takes over next"}, automatically, with no tap needed (even if your phone is locked). The text below is optional.</p>;
+              })()}
               <p className="notice-msg">"{t.body}"</p>
               {t.why && <p className="small muted sms-why">{t.why}</p>}
-              {pending.kind === "depart" && <p className="small muted sms-why">iPhone doesn't let a web app send a text by itself (that needs a paid texting service), so Messages opens already filled in. Just tap Send.</p>}
+              {pending.kind === "depart" && <p className="small muted sms-why">Optional extra: iPhone doesn't let a web app send a text by itself, so Messages opens already filled in if you want to text it too.</p>}
               {group ? (<>
                 <a className="btn primary sms-group" href={smsGroupLink(t.body, t.to.map((x) => x.phone))}><IMsg /> Text Jodi + {other.name} together</a>
                 <div className="sms-split">
@@ -277,8 +286,8 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
         {saveErr && <div className="save-error" role="alert"><strong>Not saved.</strong> {saveErr} <button className="link" onClick={() => setSaveErr("")}>OK</button></div>}
         {ok && (
           <div className="save-ok" role="status">
-            <p><strong>✓ Saved to database at {fmtTime(ok.at)}</strong> · {ok.what}</p>
-            <p className="small">It stays in the box. Keep adding lines through your shift and tap Save again. {srv.next_up ? `Jodi and ${srv.next_up.name} get` : "Jodi gets"} it when you clock out.</p>
+            <p><strong>✓ Saved to database at {fmtTimeZ(ok.at)}</strong> · {ok.what}</p>
+            <p className="small">It stays in the box. Keep adding lines through your shift and tap Save again. The minute your shift ends (or you clock out), it's shared automatically in the app with Jodi and the caregiver taking over.</p>
           </div>
         )}
         <div className="med-insert" aria-label="Add a medicine to your note">
