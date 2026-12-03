@@ -101,7 +101,7 @@ export function ChangePin({ forced, onDone }: { forced?: boolean; onDone?: () =>
       <input type="password" inputMode="numeric" pattern="[0-9]*" maxLength={6} placeholder="New PIN (4–6 digits)" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} />
       <input type="password" inputMode="numeric" pattern="[0-9]*" maxLength={6} placeholder="New PIN again" value={pin2} onChange={(e) => setPin2(e.target.value.replace(/\D/g, ""))} />
       {err && <p className="error">{err}</p>}
-      {ok && !forced && <p className="small ok-text">PIN changed.</p>}
+      {ok && <p className="small ok-text" role="status">✓ PIN saved.</p>}
       <button className="btn primary" disabled={old.length < 4 || pin.length < 4 || pin2.length < 4} onClick={go}>Save new PIN</button>
     </section>
   );

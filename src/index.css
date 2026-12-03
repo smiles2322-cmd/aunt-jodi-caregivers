@@ -555,3 +555,9 @@ body.printing-certificate .cert-print-overlay { position: static; inset: auto; o
 .clist-items li.off { color: var(--muted, #6b5a4e); }
 .clist-sig { margin-top: 12px; }
 .clist-sig-img { max-width: 280px; height: auto; border: 1px solid #d4cdc4; background: #fff; border-radius: 8px; }
+
+/* ---- PIN status on Jodi's Team panel (t69u) ---- */
+.pin-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
+.pin-legend .chip { font-size: 11px; }
+.pin-chip { white-space: normal; text-align: right; max-width: 11.5rem; line-height: 1.2; }
+.pin-detail { margin: 0 0 10px; }
