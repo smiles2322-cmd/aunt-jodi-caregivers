@@ -17,10 +17,10 @@ type PickState = {
   schedule: boolean;
   menu: boolean; recipes: boolean; exercise: boolean;
   checklist: boolean; signed: boolean;
-  notes: boolean; meds: boolean; forum: boolean; training: boolean; checklists: boolean;
+  notes: boolean; meds: boolean; forum: boolean; training: boolean; checklists: boolean; purewick: boolean;
 };
-const ALL_ON: PickState = { schedule: true, menu: true, recipes: true, exercise: true, checklist: true, signed: true, notes: true, meds: true, forum: true, training: true, checklists: true };
-const ALL_OFF: PickState = { schedule: false, menu: false, recipes: false, exercise: false, checklist: false, signed: false, notes: false, meds: false, forum: false, training: false, checklists: false };
+const ALL_ON: PickState = { schedule: true, menu: true, recipes: true, exercise: true, checklist: true, signed: true, notes: true, meds: true, forum: true, training: true, checklists: true, purewick: true };
+const ALL_OFF: PickState = { schedule: false, menu: false, recipes: false, exercise: false, checklist: false, signed: false, notes: false, meds: false, forum: false, training: false, checklists: false, purewick: false };
 
 type PrintData = {
   printed_at: string; range: string; since: string;
@@ -35,6 +35,7 @@ type PrintData = {
   signatures: { caregiver: string; initials: string; shift_date: string; start_time: string; end_time: string; at: string; done: number; total: number }[];
   training?: { name: string; role: string; modules: { id: string; score: number | null; passed: boolean; passed_at: string | null }[] }[];
   checklists?: { caregiver: string; at: string; signed: boolean; done: number; total: number; initials: string; shift_date: string; start_time: string; end_time: string; checked: string[]; source: string }[];
+  purewick?: { task: string; caregiver: string; at: string; next_due: string; note: string }[];
   forum: { slug: string; title: string; description: string; pinned: boolean; posts: { author: string; body: string; pinned: boolean; at: string; replies: { author: string; body: string; at: string }[] }[] }[];
 };
 
@@ -69,7 +70,12 @@ export default function PrintCenter() {
         const cr = await fetch("/api/admin/checklists", { credentials: "same-origin", cache: "no-store" });
         if (cr.ok) { const cd = await cr.json(); checklists = cd.items || checklists; }
       } catch { /* */ }
-      setData({ ...d, training, checklists } as PrintData); setOpen(true);
+      let purewick = d.purewick;
+      try {
+        const pr = await fetch("/api/purewick", { credentials: "same-origin", cache: "no-store" });
+        if (pr.ok) { const pd = await pr.json(); purewick = pd.logs || purewick; }
+      } catch { /* */ }
+      setData({ ...d, training, checklists, purewick } as PrintData); setOpen(true);
     } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
   useEffect(() => {
@@ -109,6 +115,7 @@ export default function PrintCenter() {
         <label><input type="checkbox" checked={pick.forum} onChange={() => toggle("forum")} /> Forum Topics</label>
         <label><input type="checkbox" checked={pick.training} onChange={() => toggle("training")} /> Training &amp; Quiz Passes</label>
         <label><input type="checkbox" checked={pick.checklists} onChange={() => toggle("checklists")} /> Completed Checklists</label>
+        <label><input type="checkbox" checked={pick.purewick} onChange={() => toggle("purewick")} /> PureWick Care Log</label>
       </fieldset>
       <fieldset className="print-range">
         <legend className="eyebrow">Date range for shift notes, handoffs, med log and signed checklists</legend>
@@ -146,6 +153,7 @@ function PrintPreview({ pick, data, onClose }: { pick: PickState; data: PrintDat
         {pick.forum && <ForumSection topics={data.forum} at={data.printed_at} />}
         {pick.training && <TrainingPrintSection people={data.training || []} />}
         {pick.checklists && <ChecklistsPrintSection items={data.checklists || []} />}
+        {pick.purewick && <PureWickPrintSection items={data.purewick || []} />}
         <footer className="print-foot">Aunt Jodi's Caregivers · printed {printed} · For the care team only</footer>
       </article>
     </div>
@@ -422,6 +430,36 @@ function ChecklistsPrintSection({ items }: { items: NonNullable<PrintData["check
               <td>{x.done}/{x.total || 39}</td>
               <td>{x.signed ? "Signed" : "Saved at clock-out"}</td>
               <td>{x.start_time && x.end_time ? `${x.start_time}–${x.end_time}` : (x.shift_date || "—")}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+const PW_LABEL: Record<string, string> = {
+  wick_change: "Wick change",
+  canister_clean: "Empty & wash canister and tubing",
+  canister_replace: "Replace canister and tubing",
+  base_wipe: "Clean the base unit and cord",
+};
+
+function PureWickPrintSection({ items }: { items: NonNullable<PrintData["purewick"]> }) {
+  return (
+    <section className="print-sec">
+      <h2>PureWick Care Log</h2>
+      <p className="print-lead">Shared care log for the PureWick system. Times are America/Chicago.</p>
+      {!items.length ? <p>No PureWick care has been logged yet.</p> : (
+        <table className="print-table">
+          <thead><tr><th>When</th><th>Task</th><th>Caregiver</th><th>Next due</th><th>Note</th></tr></thead>
+          <tbody>{items.map((x) => (
+            <tr key={x.at + x.task + x.caregiver}>
+              <td>{stamp(x.at)}</td>
+              <td>{PW_LABEL[x.task] || x.task}</td>
+              <td>{x.caregiver}</td>
+              <td>{x.next_due ? stamp(x.next_due) : "—"}</td>
+              <td>{x.note || "—"}</td>
             </tr>
           ))}</tbody>
         </table>

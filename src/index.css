@@ -561,3 +561,26 @@ body.printing-certificate .cert-print-overlay { position: static; inset: auto; o
 .pin-legend .chip { font-size: 11px; }
 .pin-chip { white-space: normal; text-align: right; max-width: 11.5rem; line-height: 1.2; }
 .pin-detail { margin: 0 0 10px; }
+
+/* ---- Care → PureWick (t70u) ---- */
+.topic-tabs.four { grid-template-columns: repeat(4, 1fr); }
+.topic-tabs.four .topic-tab { font-size: 12px; padding: 4px 4px; }
+.wick-tasks { display: grid; gap: 12px; margin-top: 10px; }
+.wick-task { border: 1px solid rgba(90,60,40,.12); border-radius: 14px; padding: 12px 14px; background: #fffdf9; }
+.wick-task.soon { border-color: #e4c37a; background: #fffaf0; }
+.wick-task.overdue { border-color: #d9a0a0; background: #fff6f4; }
+.wick-task-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.wick-task-head h4 { margin: 0; font-size: 1.05rem; }
+.wick-task .btn { margin-top: 8px; }
+.wick-log { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.wick-log li { padding: 6px 0; border-bottom: 1px solid rgba(90,60,40,.08); }
+.wick-safety { background: #fff4e8; border: 1px solid #ead0b0; border-radius: 14px; padding: 12px 14px; margin: 10px 0 14px; }
+.wick-safety ul { margin: 6px 0 0; padding-left: 1.15rem; }
+.wick-safety li { margin: 4px 0; }
+.wick-howto { border-top: 1px solid rgba(90,60,40,.1); }
+.wick-howto-h { display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; background: none; border: 0; font: inherit; color: inherit; padding: 12px 0; }
+.wick-howto-b ol { margin: 0 0 8px; padding-left: 1.2rem; }
+.wick-howto-b li { margin: 6px 0; }
+.wick-when { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wick-src a { color: inherit; }
+.check-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
