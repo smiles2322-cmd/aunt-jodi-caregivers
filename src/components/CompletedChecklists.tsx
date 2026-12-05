@@ -28,10 +28,11 @@ export default function CompletedChecklists() {
   }
   useEffect(() => {
     load();
-    const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, 10 * 1000);
-    const onVis = () => { if (document.visibilityState === "visible") load(); };
-    document.addEventListener("visibilitychange", onVis);
-    return () => { clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
+    const tick = () => { if (document.visibilityState === "visible") load(); };
+    const t = setInterval(tick, 10 * 1000);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("focus", tick);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", tick); window.removeEventListener("focus", tick); };
   }, []);
 
   const recent = items.filter((x) => Date.now() - new Date(x.at).getTime() < 24 * 3600e3);

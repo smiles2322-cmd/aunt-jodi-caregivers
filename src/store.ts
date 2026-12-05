@@ -22,17 +22,17 @@ export type Handoff = { id: string; from: string; to: string | null; at: string;
 export type NextUp = { name: string; label: string; weekday: number; start: string; end: string; at: string; phone: string | null };
 export type Shift = { id: string; weekday: number; start: string; end: string; label: string; caregiver: string };
 export type Status = { caregivers: { name: string; role: string; has_pin: boolean }[]; admin_ready: boolean };
-export type HomeSpot = { lat: number; lon: number; radius: number; setAt: string };
+export type HomeSpot = { lat?: number; lon?: number; radius: number; setAt: string; address?: string };
 export type Local = { lastName?: string; home?: HomeSpot; geoAuto: boolean };
 
-type Store = { status: Status | null; server: Server | null; loading: boolean; offline: boolean; local: Local };
+type Store = { status: Status | null; server: Server | null; loading: boolean; offline: boolean; syncedAt: string | null; local: Local };
 
 const LKEY = "ajc-device-v3"; // device settings only (no personal records)
 // Remove data left on this device by older, unprotected versions of the app.
 try { localStorage.removeItem("ajc-state"); localStorage.removeItem("ajc-state-v2"); } catch { /* */ }
 const loadLocal = (): Local => { try { return { geoAuto: false, ...JSON.parse(localStorage.getItem(LKEY) || "{}") }; } catch { return { geoAuto: false }; } };
 
-let store: Store = { status: null, server: null, loading: true, offline: false, local: loadLocal() };
+let store: Store = { status: null, server: null, loading: true, offline: false, syncedAt: null, local: loadLocal() };
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
 export const getStore = () => store;
@@ -68,7 +68,7 @@ export async function refreshStatus() {
   try { patch({ status: await api<Status>("status"), offline: false }); } catch { patch({ offline: true }); }
 }
 export async function refresh() {
-  try { patch({ server: await api<Server>("state"), loading: false, offline: false }); }
+  try { patch({ server: await api<Server>("state"), loading: false, offline: false, syncedAt: new Date().toISOString() }); }
   catch (e) {
     // Only a real "session ended" (401) locks the screen. A network blip (iPhone waking up, weak signal)
     // or a server hiccup keeps the caregiver's screen and typing exactly as it is.

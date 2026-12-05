@@ -18,6 +18,9 @@ import TeamPanel from "../components/TeamPanel";
 import PrintCenter from "../components/PrintCenter";
 import TrainingPasses from "../components/TrainingPasses";
 import CompletedChecklists from "../components/CompletedChecklists";
+import PureWick from "../components/PureWick";
+import RecentTeamUpdates from "../components/RecentTeamUpdates";
+import HomeAddress from "../components/HomeAddress";
 
 type Pending = { kind: "arrive" | "depart"; who: string; at: string; auto?: boolean; sched?: boolean };
 const ACK = "ajc-sched-ack";
@@ -100,14 +103,7 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
   // Never let polling overwrite typing: the box only reloads from the server when the caregiver changes,
   // and an unsaved backup on this phone always wins.
   useEffect(() => { const d = getDraft(me); setDraftState(d && d.text !== (mine.notes || "") ? d.text : (mine.notes || "")); }, [me]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Keep "who is up next" current for the clock-out text.
-  useEffect(() => {
-    // Every minute while open: the server also runs the schedule (auto clock in/out) on each state load.
-    const t = setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 60 * 1000);
-    const v = () => { if (document.visibilityState === "visible") refresh(); };
-    document.addEventListener("visibilitychange", v);
-    return () => { clearInterval(t); document.removeEventListener("visibilitychange", v); };
-  }, []);
+  // App-level polling (every 30s + focus/visibility) reloads state on every tab, so schedule auto clock-in/out stays current even when Home is not open.
   // Schedule-based clock events (made by the server at the shift's start/end time).
   useEffect(() => {
     const recent = (iso: string | null | undefined) => !!iso && Date.now() - new Date(iso).getTime() < 12 * 3600e3;
@@ -219,6 +215,7 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
         <button className="lock-btn" onClick={lock}><ILock width={15} height={15} /> Lock / switch caregiver</button>
       </section>
       {msg && <p className="error" role="alert">{msg}</p>}
+      {srv.me.role === "admin" && <DashUpdated at={s.syncedAt} />}
 
       <Handoffs />
       {!srv.me.must_change && <PushAlerts compact />}
@@ -322,13 +319,14 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
       <section className="card">
         <div className="card-head"><h3>Here</h3><span className={"chip " + (s.local.geoAuto ? "ok" : "soft")}>{s.local.geoAuto ? "Arrival tracking on" : "Tracking off"}</span></div>
         <p className="muted">Clock in and clock out are the record. Turn on arrival tracking and the app watches for you reaching or leaving Aunt Jodi's home while it is open and unlocked, then clocks you in or out and opens a text to Jodi.</p>
+        <HomeAddress />
         <label className="toggle">
           <input type="checkbox" checked={s.local.geoAuto} onChange={(e) => { setLocal((l) => ({ ...l, geoAuto: e.target.checked })); if (e.target.checked) getFix(); }} />
           <span /> Watch for arrival and departure
         </label>
         <div className="geo-row">
           <IPin width={18} height={18} />
-          <span className="muted">{s.local.home ? `Home spot saved ${fmtDay(s.local.home.setAt)} · ${s.local.home.radius} m circle` : "No home spot yet. Stand at Aunt Jodi's home and tap below."}</span>
+          <span className="muted">{s.local.home ? `Home spot saved ${fmtDay(s.local.home.setAt)} · ${s.local.home.radius} m circle` : "No home spot yet. Type the address above, or stand at Aunt Jodi's home and tap below."}</span>
         </div>
         <button className="btn secondary" onClick={async () => {
           const f = await getFix(12000);
@@ -339,7 +337,13 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
         <p className="small muted">iPhone only shares location while the app is open on screen. The home spot is saved on this phone only.</p>
       </section>
 
-      {srv.me.role === "admin" && <><TrainingPasses /><CompletedChecklists /><PrintCenter /><TeamPanel /></>}
+      {srv.me.role === "admin" && <><RecentTeamUpdates /><PureWick /><TrainingPasses /><CompletedChecklists /><PrintCenter /><TeamPanel /></>}
     </div>
   );
+}
+
+/** Visible freshness stamp for Jodi's dashboard (America/Chicago). */
+function DashUpdated({ at }: { at: string | null }) {
+  const label = at ? fmtTimeZ(at) : "waiting for the server";
+  return <p className="dash-updated" data-dash-updated aria-live="polite">Updated {label}</p>;
 }

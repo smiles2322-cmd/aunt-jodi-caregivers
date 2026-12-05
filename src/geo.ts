@@ -20,7 +20,7 @@ export function distanceM(aLat: number, aLon: number, bLat: number, bLon: number
 export function where(f: Fix | null = last): string {
   if (!f) return " (location not available)";
   const home = getStore().local.home;
-  if (home) {
+  if (home && home.lat != null && home.lon != null) {
     const d = Math.round(distanceM(f.lat, f.lon, home.lat, home.lon));
     if (d <= home.radius) return ` (at Aunt Jodi's home, near ${f.lat.toFixed(4)}, ${f.lon.toFixed(4)})`;
     return ` (${d >= 1000 ? (d / 1609).toFixed(1) + " mi" : d + " m"} from Aunt Jodi's home, near ${f.lat.toFixed(4)}, ${f.lon.toFixed(4)})`;
@@ -50,7 +50,7 @@ export function startWatch() {
       last = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() };
       emit({ kind: "fix", fix: last });
       const s = getStore();
-      if (!s.local.home || !s.server) return; // only while a caregiver is unlocked
+      if (!s.local.home || s.local.home.lat == null || s.local.home.lon == null || !s.server) return; // only while a caregiver is unlocked and a pin exists
       const d = distanceM(last.lat, last.lon, s.local.home.lat, s.local.home.lon);
       const r = s.local.home.radius;
       const nowInside = inside === null ? d <= r : inside ? d <= r * 1.5 : d <= r;

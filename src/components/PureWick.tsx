@@ -42,7 +42,14 @@ function WickBoard() {
       setData(d as State); setErr("");
     } catch (e) { setErr(errText(e)); }
   }
-  useEffect(() => { load(); const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, 30 * 1000); return () => clearInterval(t); }, []);
+  useEffect(() => {
+    load();
+    const tick = () => { if (document.visibilityState === "visible") load(); };
+    const t = setInterval(tick, 30 * 1000);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("focus", tick);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", tick); window.removeEventListener("focus", tick); };
+  }, []);
 
   return (
     <>

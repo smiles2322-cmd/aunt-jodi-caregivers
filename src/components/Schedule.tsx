@@ -21,7 +21,15 @@ export default function Schedule() {
   async function load() {
     try { setRows(await api<Shift[]>("schedule")); setErr(""); } catch (e) { setErr(errText(e)); }
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    const tick = () => { if (document.visibilityState === "visible") load(); };
+    const t = setInterval(tick, 30 * 1000);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("focus", tick);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", tick); window.removeEventListener("focus", tick); };
+  }, []);
+
 
   async function add() {
     if (!f.caregiver) return setErr("Pick a caregiver.");

@@ -18,13 +18,13 @@ export default function TrainingPasses() {
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    async function load() {
       try {
         const r = await fetch("/api/admin/training", { credentials: "same-origin", cache: "no-store" });
         const d = await r.json().catch(() => ({}));
         if (r.status === 401 || r.status === 403) { if (!cancelled) setErr("Only Jodi can see training passes."); return; }
         if (!r.ok) throw new Error(d.error || `error ${r.status}`);
-        if (!cancelled) setReport(d as Report);
+        if (!cancelled) { setReport(d as Report); setErr(""); }
       } catch (e) {
         // Fall back to the team data already on this screen so Jodi still sees passes if the extra endpoint hiccups.
         if (cancelled) return;
@@ -43,8 +43,13 @@ export default function TrainingPasses() {
         });
         setErr("");
       }
-    })();
-    return () => { cancelled = true; };
+    }
+    load();
+    const tick = () => { if (document.visibilityState === "visible") load(); };
+    const t = setInterval(tick, 30 * 1000);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("focus", tick);
+    return () => { cancelled = true; clearInterval(t); document.removeEventListener("visibilitychange", tick); window.removeEventListener("focus", tick); };
   }, [s.server?.team]);
 
   const mods = report?.modules?.length ? report.modules : TRAINING.map((m) => ({ id: m.id, name: m.name }));

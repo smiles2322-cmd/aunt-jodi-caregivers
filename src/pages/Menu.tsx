@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useStore, setLocal, lock, fmtDay } from "../store";
 import { isIOS } from "../sms";
+import HomeAddress from "../components/HomeAddress";
 import { ChangePin } from "../components/Unlock";
 import { ILock } from "../components/Icons";
 import CalendarFeed from "../components/CalendarFeed";
@@ -37,7 +38,8 @@ export default function Menu() {
       {srv?.me.role === "admin" && !srv.me.must_change && <CalendarFeed />}
       <section className="card">
         <div className="card-head"><h3>Aunt Jodi's home spot</h3></div>
-        <p className="muted">{s.local.home ? `Saved on this phone ${fmtDay(s.local.home.setAt)}. Arrival circle: ${s.local.home.radius} m.` : "Not set. Set it from Home › Here while standing at the house."}</p>
+        <p className="muted">{s.local.home ? `Saved on this phone ${fmtDay(s.local.home.setAt)}. Arrival circle: ${s.local.home.radius} m.` : "Not set yet. Type the address below, or set the spot from Home › Here while standing at the house."}</p>
+        <HomeAddress compact />
         {s.local.home && (
           <>
             <label className="field">Arrival circle (meters)
