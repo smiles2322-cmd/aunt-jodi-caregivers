@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ct } from "../tz";
+import { ct, ctYMD } from "../tz";
 import { api, errText, refresh, useStore, type Shift } from "../store";
 import { DAYS, nextLine, time12 } from "../clockout";
 
@@ -47,6 +47,12 @@ export default function Schedule() {
   return (
     <section className="card schedule">
       <div className="card-head"><h3>Work schedule</h3><span className="chip soft">{rows ? rows.length : "…"} shifts</span></div>
+      {(() => {
+        const start = (rows || []).map((r) => r.effective_from).filter((d): d is string => !!d).sort()[0];
+        return start && start > ctYMD() ? (
+          <p className="small sched-start" role="status">This weekly schedule starts Monday, December 7, 2026 at 6:00 AM CT. The app will not automatically clock anyone in or out before then.</p>
+        ) : null;
+      })()}
       <p className="small up-next">{n ? <><strong>Up next after you:</strong> {nextLine(n)}{n.phone ? "" : " (no phone on file, so clock-out texts go to Jodi only)"}</>
         : "No one is scheduled after you yet, so clock-out texts go to Jodi only."}</p>
       <details className="sched-how small">

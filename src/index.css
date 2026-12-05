@@ -625,3 +625,5 @@ body.printing-certificate .cert-print-overlay { position: static; inset: auto; o
 .clock-admin input[type="datetime-local"], .plan-admin input[type="datetime-local"], .edit-out input[type="datetime-local"] { flex: 1; min-width: 12rem; }
 .edit-out { margin: 4px 0 8px; }
 .clock-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+.sched-start { background: #fff4d6; color: #6b4e00; border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; }
