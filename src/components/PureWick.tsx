@@ -48,7 +48,8 @@ function WickBoard() {
     const t = setInterval(tick, 30 * 1000);
     document.addEventListener("visibilitychange", tick);
     window.addEventListener("focus", tick);
-    return () => { clearInterval(t); document.removeEventListener("visibilitychange", tick); window.removeEventListener("focus", tick); };
+    window.addEventListener("ajc-live", tick);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", tick); window.removeEventListener("focus", tick); window.removeEventListener("ajc-live", tick); };
   }, []);
 
   return (

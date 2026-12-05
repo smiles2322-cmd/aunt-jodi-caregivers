@@ -586,6 +586,8 @@ body.printing-certificate .cert-print-overlay { position: static; inset: auto; o
 .check-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
 
 /* Jodi's dashboard freshness stamp and recent team updates */
+.dash-updated .dash-live { margin-left: 8px; vertical-align: middle; }
+.dash-updated .dash-live-off { font-weight: 500; }
 .dash-updated {
   margin: 0 0 4px;
   padding: 8px 12px;

@@ -145,8 +145,8 @@ function MedUnlocked() {
       <section className="card">
         <div className="card-head"><h3>Med log</h3><span className="chip soft">{meds?.log.length ?? "…"}</span></div>
         {meds && meds.log.length === 0 && <p className="small muted">Nothing logged yet.</p>}
-        <ul className="med-log">{(meds?.log || []).map((e) => (
-          <li key={e.id}><span className="med-log-time">{dueText(new Date(e.at))}</span><span><strong>{MED_LABEL[e.med]}</strong> · {e.by || "former caregiver"}{e.note ? ` · ${e.note}` : ""}{e.source === "note" ? " (from shift note)" : ""}</span>
+        <ul className="med-log" data-med-log>{(meds?.log || []).map((e) => (
+          <li key={e.id} data-med-id={e.id} data-med={e.med}><span className="med-log-time">{dueText(new Date(e.at))}</span><span><strong>{MED_LABEL[e.med]}</strong> · {e.by || "former caregiver"}{e.note ? ` · ${e.note}` : ""}{e.source === "note" ? " (from shift note)" : ""}</span>
             {(srv.me.role === "admin" || (e.mine && now - new Date(e.at).getTime() < 30 * 60e3)) && <button className="link danger" onClick={() => undo(e.id)}>Undo</button>}</li>
         ))}</ul>
       </section>

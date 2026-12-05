@@ -20,6 +20,7 @@ import TrainingPasses from "../components/TrainingPasses";
 import CompletedChecklists from "../components/CompletedChecklists";
 import PureWick from "../components/PureWick";
 import RecentTeamUpdates from "../components/RecentTeamUpdates";
+import { useLiveOn } from "../live";
 import HomeAddress from "../components/HomeAddress";
 
 type Pending = { kind: "arrive" | "depart"; who: string; at: string; auto?: boolean; sched?: boolean };
@@ -344,6 +345,7 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
 
 /** Visible freshness stamp for Jodi's dashboard (America/Chicago). */
 function DashUpdated({ at }: { at: string | null }) {
+  const live = useLiveOn();
   const label = at ? fmtTimeZ(at) : "waiting for the server";
-  return <p className="dash-updated" data-dash-updated aria-live="polite">Updated {label}</p>;
+  return <p className="dash-updated" data-dash-updated aria-live="polite">Updated {label}{live ? <span className="chip ok dash-live" data-dash-live>Live</span> : <span className="muted dash-live-off"> · refresh on focus and every 30 seconds</span>}</p>;
 }

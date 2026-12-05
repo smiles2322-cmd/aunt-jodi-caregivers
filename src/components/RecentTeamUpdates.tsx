@@ -1,6 +1,6 @@
 import { useStore, fmtTime, fmtDay } from "../store";
 
-/** Jodi-only: recent shift updates and quick logs from the whole team, kept current by app-level polling. */
+/** Jodi-only: recent shift updates and quick logs from the whole team, kept current live, with a short poll as backup. */
 export default function RecentTeamUpdates() {
   const s = useStore();
   const team = s.server?.team || [];
@@ -15,7 +15,7 @@ export default function RecentTeamUpdates() {
   return (
     <section className="card recent-team-updates" data-recent-team-updates>
       <div className="card-head"><h3>Shift updates</h3><span className="chip soft">Admin</span></div>
-      <p className="muted small">Latest saved updates and quick logs from the team, in America/Chicago time. This list refreshes on its own.</p>
+      <p className="muted small">Latest saved updates and quick logs from the team, in America/Chicago time. This list updates as soon as someone saves, and also refreshes on its own.</p>
       {rows.length === 0 && notes.length === 0 && <p className="muted">No team updates in the last 7 days.</p>}
       {rows.length > 0 && (
         <ul className="team-update-log">

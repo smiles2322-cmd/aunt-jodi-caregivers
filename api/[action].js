@@ -152,6 +152,11 @@ export default async function handler(req, res) {
     if (!token) return send(res, 401, { error: "unauthorized" });
     const t = { p_token: token };
     switch (isGet ? `GET ${action}` : action) {
+      case "GET live-config": {
+        // Unlocked session only. The anon key is used for Realtime pulses; care tables stay RPC-only (no anon SELECT).
+        await rpc("ajc_next_up", t);
+        return send(res, 200, { url: URL_, key: KEY });
+      }
       case "GET state": {
         try { await rpc("ajc_schedule_sync", t); } catch { /* auth errors surface from ajc_state below */ }
         const st = await rpc("ajc_state", { ...t, p_target: target(req.query.caregiver) });

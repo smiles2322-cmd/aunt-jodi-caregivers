@@ -49,7 +49,8 @@ export default function TrainingPasses() {
     const t = setInterval(tick, 30 * 1000);
     document.addEventListener("visibilitychange", tick);
     window.addEventListener("focus", tick);
-    return () => { cancelled = true; clearInterval(t); document.removeEventListener("visibilitychange", tick); window.removeEventListener("focus", tick); };
+    window.addEventListener("ajc-live", tick);
+    return () => { cancelled = true; clearInterval(t); document.removeEventListener("visibilitychange", tick); window.removeEventListener("focus", tick); window.removeEventListener("ajc-live", tick); };
   }, [s.server?.team]);
 
   const mods = report?.modules?.length ? report.modules : TRAINING.map((m) => ({ id: m.id, name: m.name }));

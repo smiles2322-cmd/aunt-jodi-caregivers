@@ -32,7 +32,8 @@ export default function CompletedChecklists() {
     const t = setInterval(tick, 10 * 1000);
     document.addEventListener("visibilitychange", tick);
     window.addEventListener("focus", tick);
-    return () => { clearInterval(t); document.removeEventListener("visibilitychange", tick); window.removeEventListener("focus", tick); };
+    window.addEventListener("ajc-live", tick);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", tick); window.removeEventListener("focus", tick); window.removeEventListener("ajc-live", tick); };
   }, []);
 
   const recent = items.filter((x) => Date.now() - new Date(x.at).getTime() < 24 * 3600e3);

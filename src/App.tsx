@@ -5,7 +5,8 @@ import Care from "./pages/Care";
 import Training from "./pages/Training";
 import Menu from "./pages/Menu";
 import { IHome, ICare, IForum, ITraining, IMenu, ILock } from "./components/Icons";
-import { useStore, boot, lock, refresh } from "./store";
+import { useStore, boot, lock } from "./store";
+import { refreshAll } from "./live";
 import { MedRinger, MedLogged } from "./components/MedAlarms";
 
 const Forum = lazy(() => import("./pages/Forum"));
@@ -28,8 +29,8 @@ export default function App() {
   const s = useStore();
   useEffect(() => {
     boot();
-    // Keep Jodi's dashboard (and every tab) current: poll while visible, and again when the phone comes back.
-    const tick = () => { if (document.visibilityState === "visible") refresh(); };
+    // Keep Jodi's dashboard (and every tab) current: live pulses, plus poll and refetch when the phone comes back.
+    const tick = () => { if (document.visibilityState === "visible") refreshAll(); };
     const t = setInterval(tick, 30 * 1000);
     document.addEventListener("visibilitychange", tick);
     window.addEventListener("focus", tick);
