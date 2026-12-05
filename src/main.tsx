@@ -8,7 +8,7 @@ import App from "./App";
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
-  addEventListener("load", () => navigator.serviceWorker.register("/sw.js?v=15").then((reg) => {
+  addEventListener("load", () => navigator.serviceWorker.register("/sw.js?v=16").then((reg) => {
     // Check for a newer app whenever the phone comes back to it, and every 30s while it's open.
     const check = () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); };
     document.addEventListener("visibilitychange", check);

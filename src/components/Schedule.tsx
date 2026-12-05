@@ -50,7 +50,7 @@ export default function Schedule() {
       {(() => {
         const start = (rows || []).map((r) => r.effective_from).filter((d): d is string => !!d).sort()[0];
         return start && start > ctYMD() ? (
-          <p className="small sched-start" role="status">This weekly schedule starts Monday, December 7, 2026 at 6:00 AM CT. The app will not automatically clock anyone in or out before then.</p>
+          <p className="small sched-start" role="status">The new weekly shifts start Monday, December 7, 2026 at 6:00 AM CT. Until then, only the previous app schedule applies — Sharon's Wednesday 2–6 PM Mid Shift. There are no Saturday or Sunday auto clock-ins this weekend.</p>
         ) : null;
       })()}
       <p className="small up-next">{n ? <><strong>Up next after you:</strong> {nextLine(n)}{n.phone ? "" : " (no phone on file, so clock-out texts go to Jodi only)"}</>
@@ -70,7 +70,7 @@ export default function Schedule() {
               {rows.filter((r) => r.weekday === d).map((r) => (
                 <div key={r.id} className={"sched-row" + (r.caregiver === srv.me.name ? " me" : "")}>
                   <span className="sched-time">{time12(r.start)} – {time12(r.end)}</span>
-                  <span className="sched-who">{r.caregiver}{r.label ? <span className="muted"> · {r.label}</span> : null}</span>
+                  <span className="sched-who">{r.caregiver}{r.label ? <span className="muted"> · {r.label}</span> : null}{r.effective_from && r.effective_from > ctYMD() ? <span className="chip soft">starts Dec 7</span> : null}</span>
                   {admin && <button className="link danger sched-del" onClick={() => del(r.id)} aria-label={`Remove ${r.caregiver} ${DAYS[d]} shift`}>Remove</button>}
                 </div>
               ))}

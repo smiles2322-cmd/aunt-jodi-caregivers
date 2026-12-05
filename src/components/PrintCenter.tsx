@@ -164,7 +164,7 @@ function SchedSection({ rows }: { rows: PrintData["schedule"] }) {
   return (
     <section className="print-sec">
       <h2>Weekly Schedule</h2>
-      <p className="print-lead">Recurring weekly shifts starting Monday, December 7, 2026. Times are America/Chicago. Overnight shifts are listed on the day they begin.</p>
+      <p className="print-lead">Recurring weekly shifts. The new week starts Monday, December 7, 2026 at 6:00 AM CT. Until then, only Sharon's Wednesday 2–6 PM Mid Shift was already on the app schedule. Times are America/Chicago. Overnight shifts are listed on the day they begin.</p>
       {!rows.length ? <p>No weekly shifts have been added yet.</p> : (
         <table className="print-table">
           <thead><tr><th>Day</th><th>Time</th><th>Caregiver</th><th>Shift</th></tr></thead>
