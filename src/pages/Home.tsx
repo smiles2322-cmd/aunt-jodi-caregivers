@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { QUICK_ACTIONS } from "../data";
-import { useStore, act, api, lock, setLocal, fmtTime, fmtDay, errText, saveErrText, refresh, ApiError } from "../store";
+import { useStore, act, api, lock, setLocal, fmtTime, fmtDay, errText, saveErrText, refresh, ApiError, autoLabel } from "../store";
 import { getDraft, putDraft, clearDraft, draftOwners } from "../draft";
 import { ctLongDate, ctHM, ctYMD, fmtTimeZ } from "../tz";
 import ChicagoClock from "../components/ChicagoClock";
@@ -262,12 +262,12 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
         {srv.me.role !== "admin" && <p className="small muted">You see your own shift. Jodi sees the whole team.</p>}
         {srv.on_now.length ? (
           <ul className="onnow">{srv.on_now.map((c) => (
-            <li key={c.name + c.in_at}><span className="avatar lg">{c.name[0]}</span><div><strong>{c.name}</strong><span className="muted"> since {fmtTime(c.in_at)}{c.via === "geo" ? " · auto" : ""}</span></div><span className="pulse" /></li>
+            <li key={c.name + c.in_at}><span className="avatar lg">{c.name[0]}</span><div><strong>{c.name}</strong><span className="muted"> since {fmtTime(c.in_at)}{c.via === "geo" ? " · auto" : ""}{c.planned_out_at ? ` · planned out ${fmtTime(c.planned_out_at)}` : ""}</span>{c.legacy_open ? <span className="chip warn">Needs Jodi to clock out</span> : null}</div><span className="pulse" /></li>
           ))}</ul>
         ) : <p className="muted">No one clocked in</p>}
         {recent.length > 0 && (
           <details className="history"><summary>My recent clock records</summary>
-            <ul>{recent.map((c) => <li key={c.id}>{fmtDay(c.in_at)}: {c.out_at ? `${me} clocked in at ${fmtTime(c.in_at)} and clocked out at ${fmtTime(c.out_at)}.` : `${me} clocked in at ${fmtTime(c.in_at)}.`}</li>)}</ul>
+            <ul>{recent.map((c) => <li key={c.id} className="clock-line">{fmtDay(c.in_at)}: {c.out_at ? `${me} clocked in at ${fmtTime(c.in_at)} and clocked out at ${fmtTime(c.out_at)}.` : `${me} clocked in at ${fmtTime(c.in_at)}.`}{autoLabel(c) ? <span className="chip auto">{autoLabel(c)}</span> : null}{c.out_edit_note ? <span className="small muted"> {c.out_edit_note}</span> : null}</li>)}</ul>
           </details>
         )}
       </section>

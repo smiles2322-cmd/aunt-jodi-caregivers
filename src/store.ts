@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 // ---------- server data shapes ----------
-export type ClockRec = { id: string; in_at: string; out_at: string | null; in_pos?: string; out_pos?: string; via: string };
+export type ClockRec = { id: string; in_at: string; out_at: string | null; in_pos?: string; out_pos?: string; via: string; out_via?: string | null; legacy_open?: boolean; planned_out_at?: string | null; out_edit_note?: string | null };
 export type Signed = { id: string; initials: string; signature_img: string; shift_date: string; start_time: string; end_time: string; at: string; done: number; total: number; checked: string[] };
 export type TrainingRec = Record<string, { lessonsDone: number[]; quizScore: number | null; passedAt: string | null }>;
 export type Person = {
@@ -13,12 +13,13 @@ export type Person = {
 export type Server = {
   me: { name: string; role: "admin" | "caregiver"; must_change: boolean };
   mine: Person; phones: { name: string; phone: string }[]; jodi_sms: string;
-  on_now: { name: string; in_at: string; via: string }[]; team?: Person[];
+  on_now: { name: string; in_at: string; via: string; legacy_open?: boolean; planned_out_at?: string | null; id?: string }[]; team?: Person[];
   next_up?: NextUp | null;
-  handoffs?: { received: Handoff[]; sent: { to: string | null; at: string; auto: boolean; paths?: HandoffPaths }[] };
+  max_shift_hours?: number;
+  handoffs?: { received: Handoff[]; sent: { to: string | null; at: string; auto: boolean; out_via?: string | null; reason?: string | null; paths?: HandoffPaths }[] };
 };
 export type HandoffPaths = { in_app: boolean; push: Record<string, string>; text_email: Record<string, string>; calendar: string | null };
-export type Handoff = { id: string; from: string; to: string | null; at: string; auto: boolean; notes: string; quick: string | null; paths?: HandoffPaths };
+export type Handoff = { id: string; from: string; to: string | null; at: string; auto: boolean; notes: string; quick: string | null; out_via?: string | null; reason?: string | null; paths?: HandoffPaths };
 export type NextUp = { name: string; label: string; weekday: number; start: string; end: string; at: string; phone: string | null };
 export type Shift = { id: string; weekday: number; start: string; end: string; label: string; caregiver: string };
 export type Status = { caregivers: { name: string; role: string; has_pin: boolean }[]; admin_ready: boolean };
@@ -98,6 +99,26 @@ export function boot() { refreshStatus(); refresh(); }
 // All app times are Aunt Jodi's time (America/Chicago), whatever zone the phone is set to.
 export const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" });
 export const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric" });
+/** datetime-local value in America/Chicago. */
+export function ctInputValue(iso?: string) {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(iso ? new Date(iso) : new Date());
+  const g = (ty: string) => parts.find((p) => p.type === ty)?.value || "";
+  return `${g("year")}-${g("month")}-${g("day")}T${g("hour")}:${g("minute")}`;
+}
+type AutoSrc = { auto?: boolean; out_via?: string | null; reason?: string | null; out_pos?: string; via?: string };
+export function autoLabel(x: AutoSrc): string | null {
+  if (x.reason) return x.reason;
+  const via = x.out_via || "";
+  if (via === "auto-next-caregiver") return "Auto · next caregiver clocked in";
+  if (via === "auto-max-12h") return "Auto · max shift";
+  if (via === "auto-shift-end") return "Auto · planned shift end";
+  if (via === "schedule" || x.out_pos === "Scheduled shift end") return "Auto · scheduled shift end";
+  if (via === "admin") return "Clocked out by Jodi";
+  if (via === "geo" || x.via === "geo") return "Auto · departure detected";
+  if (x.auto) return "Auto";
+  return null;
+}
+
 export const ERR: Record<string, string> = {
   bad_pin: "That PIN didn't match. Try again.", locked: "Too many tries. This name is locked for 15 minutes.",
   no_pin: "No PIN yet. Ask Jodi to set a temporary PIN for you.", pin_format: "Use 4 to 6 digits.",

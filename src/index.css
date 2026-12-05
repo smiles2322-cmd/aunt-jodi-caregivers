@@ -617,3 +617,11 @@ body.printing-certificate .cert-print-overlay { position: static; inset: auto; o
 .home-address { margin: 10px 0 14px; display: grid; gap: 8px; }
 .home-address .addr-matches { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .home-address .addr-match { width: 100%; text-align: left; white-space: normal; }
+
+.chip.auto { background: #e8f1fb; color: #1b4b7a; }
+.legacy-banner { background: #fff4d6; color: #6b4e00; border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; }
+.clock-admin, .max-shift-admin, .plan-admin { display: grid; gap: 8px; margin: 12px 0; }
+.clock-admin .pin-row, .plan-admin .pin-row, .max-shift-admin .pin-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.clock-admin input[type="datetime-local"], .plan-admin input[type="datetime-local"], .edit-out input[type="datetime-local"] { flex: 1; min-width: 12rem; }
+.edit-out { margin: 4px 0 8px; }
+.clock-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

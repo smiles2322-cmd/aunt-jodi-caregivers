@@ -205,6 +205,10 @@ export default async function handler(req, res) {
       case "change-pin": return send(res, 200, await rpc("ajc_change_pin", { ...t, p_old: String(b.old || ""), p_new: String(b.pin || "") }));
       case "admin-pin": return send(res, 200, await rpc("ajc_admin_set_pin", { ...t, p_target: String(b.target || ""), p_pin: String(b.pin || "") }));
       case "admin-contact": return send(res, 200, await rpc("ajc_admin_contact", { ...t, p_target: String(b.target || ""), p_email: String(b.email || "").slice(0, 200), p_carrier: String(b.carrier || "none").slice(0, 20) }));
+      case "admin-clock-out": return send(res, 200, await rpc("ajc_admin_clock_out", { ...t, p_target: String(b.target || ""), p_out_local: String(b.out_local || "") }));
+      case "admin-edit-clock-out": return send(res, 200, await rpc("ajc_admin_edit_clock_out", { ...t, p_id: uuid(b.id), p_out_local: String(b.out_local || "") }));
+      case "admin-plan-clock-out": return send(res, 200, await rpc("ajc_admin_plan_clock_out", { ...t, p_id: uuid(b.id), p_out_local: String(b.out_local || "") }));
+      case "admin-max-shift": return send(res, 200, await rpc("ajc_admin_set_max_shift_hours", { ...t, p_hours: Number(b.hours) }));
       case "GET forum": return send(res, 200, await rpc("ajc_forum_list", { ...t, p_topic: slug(req.query.topic) }));
       case "GET forum-topics": return send(res, 200, await rpc("ajc_forum_topics", t));
       case "forum-topic-create": return send(res, 200, await rpc("ajc_forum_topic_create", { ...t, p_title: String(b.title || ""), p_description: String(b.description || ""), p_body: String(b.body || ""), p_target: target(b.caregiver) }));
