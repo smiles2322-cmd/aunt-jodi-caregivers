@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CARE_NOTES, CHECKLIST_SECTIONS, CHECKLIST_TOTAL as TOTAL } from "../data";
+import { CARE_NOTES, CHECKLIST_SECTIONS, CHECKLIST_TOTAL as ALL_TOTAL, DAY_ONLY_ITEMS, isDayShiftStart } from "../data";
+import { ct } from "../tz";
 import { useStore, act, api, refresh, fmtDay, fmtTime, errText } from "../store";
 import SignaturePad from "../components/SignaturePad";
 import Unlock from "../components/Unlock";
@@ -39,7 +40,7 @@ function Checklist() {
           <div className="card-head"><h3>Aunt Jodi's caregiver checklist</h3><span className="chip soft"><ILock width={13} height={13} /> Locked</span></div>
           <p className="muted">Unlock with your PIN to open your checklist, sign it, and see your history.</p>
           <ul className="locked-list">{CHECKLIST_SECTIONS.map((c) => <li key={c.id}><span>{c.title}</span><span className="chip soft">{c.items.length}</span></li>)}</ul>
-          <p className="small muted">{CHECKLIST_SECTIONS.length} sections · {TOTAL} tasks</p>
+          <p className="small muted">{CHECKLIST_SECTIONS.length} sections · {ALL_TOTAL} tasks</p>
         </section>
         {!s.server && <Unlock compact />}
       </>
@@ -54,6 +55,12 @@ function CareUnlocked() {
   const me = srv.me.name;
   const mine = srv.mine;
   const [checked, setChecked] = useState<Record<string, boolean>>(mine.checklist || {});
+  // Day-only items show when the current shift started in the daytime (clock-in time, or now if not clocked in).
+  const shiftStart = mine.clock.find((c) => !c.out_at);
+  const sc = ct(shiftStart ? new Date(shiftStart.in_at) : new Date());
+  const isDay = isDayShiftStart(sc.h, sc.mi);
+  const shown = (item: string) => isDay || !DAY_ONLY_ITEMS.includes(item);
+  const TOTAL = ALL_TOTAL - (isDay ? 0 : DAY_ONLY_ITEMS.length);
   const [initials, setInitials] = useState(mine.initials || "");
   const [sig, setSig] = useState(mine.signature_img || "");
   const [start, setStart] = useState("");
@@ -117,18 +124,20 @@ function CareUnlocked() {
       <section className="card flush">
         <div className="card-head pad"><h3>Aunt Jodi's caregiver checklist</h3></div>
         {CHECKLIST_SECTIONS.map((sec) => {
-          const n = sec.items.filter((_, i) => checked[key(sec.title, i)]).length;
+          const vis = sec.items.filter(shown);
+          const n = sec.items.filter((it, i) => shown(it) && checked[key(sec.title, i)]).length;
           const isOpen = openSec[sec.id] ?? false;
           return (
             <div key={sec.id} className={"acc" + (isOpen ? " open" : "")}>
               <button className="acc-head" onClick={() => setOpenSec((o) => ({ ...o, [sec.id]: !isOpen }))} aria-expanded={isOpen}>
                 <span className="acc-title">{sec.title}</span>
-                <span className={"chip " + (n === sec.items.length ? "ok" : "soft")}>{n}/{sec.items.length}</span>
+                <span className={"chip " + (n === vis.length ? "ok" : "soft")}>{n}/{vis.length}</span>
                 <IChevron className="acc-chev" width={18} height={18} />
               </button>
               {isOpen && (
                 <ul className="checks">
                   {sec.items.map((item, i) => {
+                    if (!shown(item)) return null;
                     const k = key(sec.title, i), on = !!checked[k];
                     return (
                       <li key={k}>

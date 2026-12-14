@@ -6,6 +6,12 @@
 
 export type ChecklistSection = { id: string; title: string; items: string[] };
 
+/** Shown only on day shifts (a shift that starts between 5:00 AM and 4:30 PM Chicago time). */
+export const DAY_SHIFT_TRASH_ITEM = "Day shift only: take the bag out of the big trash can and put it in the blue trash can outside.";
+export const DAY_ONLY_ITEMS: string[] = [DAY_SHIFT_TRASH_ITEM];
+/** True when a shift that starts at this time is a day shift. */
+export const isDayShiftStart = (h: number, mi: number) => { const m = h * 60 + mi; return m >= 5 * 60 && m < 16 * 60 + 30; };
+
 export const CHECKLIST_SECTIONS: ChecklistSection[] = [
   {
     id: "daily",
@@ -32,6 +38,10 @@ export const CHECKLIST_SECTIONS: ChecklistSection[] = [
       "Wipe down kitchen counters and other used surfaces.",
       "Dust as needed.",
       "Keep Aunt Jodi's bedroom and common areas neat and tidy.",
+      "Empty all trash cans into the big trash can.",
+      "Clean the microwave.",
+      "Dust the ceiling fan.",
+      DAY_SHIFT_TRASH_ITEM,
     ],
   },
   {
