@@ -138,6 +138,7 @@ textarea:focus, input:focus { border-color: var(--clay); box-shadow: 0 0 0 4px r
 .acc-chev { color: var(--taupe); transition: transform .2s; }
 .acc.open .acc-chev { transform: rotate(90deg); }
 .acc.open { background: linear-gradient(180deg, #FCF6EE, var(--paper)); }
+.checks-all { display: flex; justify-content: flex-end; padding: 0 12px 8px; }
 .checks { list-style: none; margin: 0; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 6px; }
 .check { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); cursor: pointer; transition: all .15s; font-size: 15px; line-height: 1.45; }
 .check input { position: absolute; opacity: 0; pointer-events: none; }

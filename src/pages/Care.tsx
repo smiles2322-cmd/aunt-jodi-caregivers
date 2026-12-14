@@ -75,12 +75,22 @@ function CareUnlocked() {
   const pct = Math.round((done / TOTAL) * 100);
   const savedInit = mine.initials;
 
-  const toggle = (k: string) => {
-    const next = { ...checked, [k]: !checked[k] };
-    if (!next[k]) delete next[k];
+  // One save path for every checklist change: a single box or a whole section.
+  const save = (next: Record<string, boolean>) => {
     setChecked(next);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => api("checklist", { checked: next }).catch((e) => setErr(errText(e))), 350);
+  };
+  const toggle = (k: string) => {
+    const next = { ...checked, [k]: !checked[k] };
+    if (!next[k]) delete next[k];
+    save(next);
+  };
+  // Select all / Unselect all for the items shown in one section.
+  const setAll = (keys: string[], on: boolean) => {
+    const next = { ...checked };
+    for (const k of keys) { if (on) next[k] = true; else delete next[k]; }
+    save(next);
   };
   const saveSig = () => act("profile", { initials: initials.trim(), signature: sig }).then(() => setErr("")).catch((e) => setErr(errText(e)));
 
@@ -134,6 +144,15 @@ function CareUnlocked() {
                 <span className={"chip " + (n === vis.length ? "ok" : "soft")}>{n}/{vis.length}</span>
                 <IChevron className="acc-chev" width={18} height={18} />
               </button>
+              {isOpen && vis.length > 0 && (() => {
+                const keys = sec.items.map((it, i) => (shown(it) ? key(sec.title, i) : "")).filter(Boolean);
+                const all = n === vis.length;
+                return (
+                  <div className="checks-all">
+                    <button className="btn secondary small" onClick={() => setAll(keys, !all)}>{all ? "Unselect all" : "Select all"}</button>
+                  </div>
+                );
+              })()}
               {isOpen && (
                 <ul className="checks">
                   {sec.items.map((item, i) => {
