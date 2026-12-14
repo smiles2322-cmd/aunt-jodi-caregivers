@@ -1,20 +1,32 @@
 import { useRef, useState } from "react";
 import { api, ApiError } from "../store";
 
-/** Draw the picture onto a canvas at most 1600 px on the long side and return a JPEG data URL. The object URL is revoked right away. */
-async function toJpeg(file: File): Promise<string> {
+/** Open the picture. Camera photos from newer phones open best with createImageBitmap; the <img> way is the fallback. */
+async function openPicture(file: File): Promise<{ src: CanvasImageSource; w: number; h: number; close: () => void }> {
+  try {
+    const b = await createImageBitmap(file);
+    return { src: b, w: b.width, h: b.height, close: () => b.close() };
+  } catch { /* fall back to the <img> way */ }
   const url = URL.createObjectURL(file);
-  const c = document.createElement("canvas");
   try {
     const img = new Image(); img.src = url; await img.decode();
-    const max = 1600; const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    return { src: img, w: img.naturalWidth, h: img.naturalHeight, close: () => URL.revokeObjectURL(url) };
+  } catch (e) { URL.revokeObjectURL(url); throw e; }
+}
+
+/** Draw the picture onto a canvas at most 1600 px on the long side and return a JPEG data URL. The picture is released right away. */
+async function toJpeg(file: File): Promise<string> {
+  const pic = await openPicture(file);
+  const c = document.createElement("canvas");
+  try {
+    const max = 1600; const k = Math.min(1, max / Math.max(pic.w, pic.h));
+    c.width = Math.round(pic.w * k); c.height = Math.round(pic.h * k);
     const g = c.getContext("2d"); if (!g) throw new Error("canvas");
-    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(pic.src, 0, 0, c.width, c.height);
     let q = 0.82, out = c.toDataURL("image/jpeg", q);
     while (out.length > 2_800_000 && q > 0.4) { q -= 0.1; out = c.toDataURL("image/jpeg", q); }
     return out;
-  } finally { URL.revokeObjectURL(url); c.width = 0; c.height = 0; }
+  } finally { pic.close(); c.width = 0; c.height = 0; }
 }
 
 const ERR: Record<string, string> = {
@@ -42,16 +54,16 @@ export default function WhiteboardPhoto({ onText }: { onText: (paragraph: string
     const f = input.files?.[0];
     if (!f) return;
     setErr(""); setDone(""); setBusy(true);
-    let image = "";
+    let image = ""; let opened = false;
     try {
-      image = await toJpeg(f);
+      image = await toJpeg(f); opened = true;
       input.value = "";
       const r = await api<{ paragraph: string; unreadable: string | null }>("whiteboard-read", { image });
       image = "";
       onText(r.paragraph);
       setDone("Added to your Updates box from the whiteboard. Check the words, then tap Save." + (r.unreadable ? " Hard to read on the board: " + r.unreadable + "." : "") + " The photo was not kept.");
     } catch (e) {
-      setErr(e instanceof ApiError ? ERR[e.code] || "Something went wrong. Try again." : "Couldn't read that picture. Try again.");
+      setErr(e instanceof ApiError ? ERR[e.code] || "Something went wrong. Try again." : opened ? "Couldn't send the picture. Check your signal and try again." : "That picture couldn't be opened. Try taking it again.");
     } finally { image = ""; input.value = ""; setBusy(false); }
   }
 

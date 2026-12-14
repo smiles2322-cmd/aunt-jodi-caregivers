@@ -43,6 +43,7 @@ export async function readWhiteboard(image, nowMs = Date.now()) {
   };
   let r = await ask(MODEL, 38000);
   if (!r || r.status === 429 || r.status === 503 || r.status === 404) r = (await ask(FALLBACK, 18000)) || r;
+  if (!r || !r.ok) console.error("whiteboard upstream", r ? r.status : "no_response"); // status only: never the picture, the key or the text
   if (!r) return { ok: false, error: "ai_unreachable" };
   if (r.status === 429) return { ok: false, error: "ai_busy" };
   if (r.status === 400 || r.status === 401 || r.status === 403) {
