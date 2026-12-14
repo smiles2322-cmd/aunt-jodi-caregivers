@@ -179,7 +179,6 @@ export default function Helper({ page }: { page: string }) {
   const [idx, setIdx] = useState(0);
   const [peek, setPeek] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  const [dodge, setDodge] = useState(false);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const bubbleBox = useRef<DOMRect | null>(null);
   const [wave, setWave] = useState(0);
@@ -319,7 +318,7 @@ export default function Helper({ page }: { page: string }) {
   // Idle life every few seconds, so it never sits still.
   useEffect(() => {
     if (reduced) return;
-    const IDLES = ["look", "brows", "tap", "scribble", "look", "brows", "scribble"];
+    const IDLES = ["look", "brows", "tap", "scribble", "stretch", "nod", "look", "brows", "scribble"];
     const ts: number[] = [];
     let alive = true;
     const loop = () => {
@@ -373,21 +372,16 @@ export default function Helper({ page }: { page: string }) {
       const el = bubbleRef.current, box = el?.parentElement?.getBoundingClientRect();
       // Measure without the pop-in animation's scale: the bubble sits at the top right of the helper.
       if (el && box) bubbleBox.current = new DOMRect(box.right - el.offsetWidth, box.top, el.offsetWidth, el.offsetHeight);
-      const covers = (b: DOMRect) => {
-        for (const el of document.querySelectorAll<HTMLElement>("main button, main a[href], main input:not([type=hidden]), main textarea, main select, main label, main [role=button]")) {
-          const r = el.getBoundingClientRect();
-          if (!r.width || !r.height || r.bottom <= b.top + 2 || r.top >= b.bottom - 2 || r.right <= b.left + 2 || r.left >= b.right - 2) continue;
-          if (getComputedStyle(el).visibility === "hidden") continue;
-          return true;
-        }
-        return false;
-      };
-      // Where Scribe sits before any slide (bottom right of the helper), so it never shrinks to get out of the way.
-      const pen = buddyRef.current, wrap = pen?.parentElement?.getBoundingClientRect();
-      if (pen && wrap) setDodge(covers(new DOMRect(wrap.right - pen.offsetWidth, wrap.bottom - pen.offsetHeight, pen.offsetWidth, pen.offsetHeight)));
       const b = bubbleBox.current;
       if (!b) return;
-      setBlocked(covers(b));
+      let hit = false;
+      for (const el of document.querySelectorAll<HTMLElement>("main button, main a[href], main input:not([type=hidden]), main textarea, main select, main label, main [role=button]")) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height || r.bottom <= b.top + 2 || r.top >= b.bottom - 2 || r.right <= b.left + 2 || r.left >= b.right - 2) continue;
+        if (getComputedStyle(el).visibility === "hidden") continue;
+        hit = true; break;
+      }
+      setBlocked(hit);
     };
     const later = () => { if (!raf) raf = requestAnimationFrame(check); };
     const onScroll = () => { setPeek(false); later(); };
@@ -399,7 +393,7 @@ export default function Helper({ page }: { page: string }) {
   if (chat) return <HelperChat page={page} say={say} onClose={closeChat} onMood={chatMoodIn} face={<span className={"helper-face mood-" + mood} key={"f" + wave + mood}><Buddy expr={expr} idle={idleOn} look={look} /></span>} />;
   if (typing) return null; // never cover a text box or the keyboard
   return (
-    <div className={"helper " + (showBubble ? "open" : "tucked mini") + (inSheet ? " mini in-sheet" : "") + (dodge && !showBubble ? " dodge" : "") + " mood-" + mood + (scrolling ? " scrolling" : "")} role="complementary" aria-label="Helper">
+    <div className={"helper " + (showBubble ? "open" : "tucked mini") + (inSheet ? " mini in-sheet" : "") + " mood-" + mood + (scrolling ? " scrolling" : "")} role="complementary" aria-label="Helper">
       {showBubble && (
         <div className="helper-bubble" ref={bubbleRef} key={tip.id + wave} aria-live="polite">
           <p className="helper-who">Helper{tips.length > 1 ? " · tip " + (Math.min(idx, tips.length - 1) + 1) + " of " + tips.length : ""}</p>

@@ -55,9 +55,9 @@
 /* ---- Pen buddy: lively, expressive, CSS only ---- */
 .buddy-svg { overflow: visible; transition: transform .25s ease; transform-origin: 100% 100%; }
 .buddy-svg { width: 108px; height: 132px; }
-/* Scribe is always the same full size. When it would cover a button, it slides toward the screen edge instead of shrinking. */
-.helper-buddy { transition: transform .3s ease; }
-.helper.dodge .helper-buddy { transform: translateX(62px); }
+.helper.mini .helper-buddy .buddy-svg { width: 78px; height: 95px; }
+.helper.in-sheet .helper-buddy .buddy-svg { width: 56px; height: 68px; }
+.helper.scrolling .helper-buddy .buddy-svg { transform: scale(.72); }
 .helper-face .buddy-svg { width: 40px; height: 49px; }
 body:has(.helper) .app, body:has(.helper-chat) .app { padding-bottom: calc(env(safe-area-inset-bottom) + 240px); }
 .pen-root { transform-origin: 40px 107px; animation: pen-bounce 2.4s ease-in-out infinite; }
@@ -107,6 +107,9 @@ body:has(.helper) .app, body:has(.helper-chat) .app { padding-bottom: calc(env(s
 .pen.idle-scribble .pen-tilt { animation: pen-scribble 1.7s ease-in-out; }
 .pen-scribble path:first-child { stroke-dasharray: 60; stroke-dashoffset: 60; animation: pen-draw 1.7s ease-out forwards; }
 .pen-scribble path:last-child { transform-box: fill-box; transform-origin: 50% 50%; animation: pen-spark .9s ease-in-out .8s 1 both; }
+.pen.idle-stretch .pen-root { animation: pen-stretch 1.7s ease-in-out; }
+.pen.idle-stretch .pen-arm-l { transform: rotate(112deg); }
+.pen.idle-stretch .pen-arm-r { transform: rotate(-14deg); }
 .pen.idle-brows .pen-brows { animation: pen-browwiggle 1.2s ease-in-out 1; }
 /* routine: friendly smile with an occasional eyebrow wiggle */
 .pen.expr-gentle .pen-brows { animation: pen-browwiggle-slow 7s ease-in-out infinite; }
@@ -123,7 +126,7 @@ body:has(.helper) .app, body:has(.helper-chat) .app { padding-bottom: calc(env(s
 
 /* idle life */
 
-@keyframes pen-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes pen-bounce { 0%, 100% { transform: translateY(0) scale(1, 1); } 25% { transform: translateY(0) scale(1.07, .93); } 50% { transform: translateY(-7px) scale(.95, 1.07); } 72% { transform: translateY(0) scale(1.06, .94); } 86% { transform: scale(.99, 1.01); } }
 @keyframes pen-shadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(.75); opacity: .6; } }
 @keyframes pen-blink { 0%, 91%, 100% { transform: scaleY(var(--lid, 0)); } 95% { transform: scaleY(1); } }
 @keyframes pen-sway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-3deg); } 70% { transform: rotate(3deg); } }
@@ -157,3 +160,6 @@ a.helper-btn { text-decoration: none; display: inline-block; }
 @keyframes pen-pointat { from { transform: rotate(108deg); } to { transform: rotate(122deg); } }
 @keyframes pen-scribble { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(-20deg); } 30% { transform: rotate(-16deg) translate(2px, -1px); } 45% { transform: rotate(-22deg) translate(-1px, 1px); } 60% { transform: rotate(-17deg) translate(2px, 0); } 75% { transform: rotate(-20deg); } }
 @keyframes pen-draw { to { stroke-dashoffset: 0; } }
+@keyframes pen-stretch { 0%, 100% { transform: scale(1, 1); } 45%, 65% { transform: translateY(-3px) scale(.92, 1.14); } }
+.pen.idle-nod .pen-tilt { animation: pen-nod .55s ease-in-out 2; }
+@keyframes pen-nod { 0%, 100% { transform: rotate(0) translateY(0); } 50% { transform: rotate(3deg) translateY(2px); } }
