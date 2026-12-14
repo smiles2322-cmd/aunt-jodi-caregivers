@@ -5,7 +5,23 @@ import { getMeds, dueItems, MED_LABEL, dueText } from "../meds";
 import { DAYS, time12 } from "../clockout";
 import { search, type Doc, type Link } from "../helperSearch";
 
-type Msg = { from: "me" | "bot"; text: string; best?: Doc; related?: Doc[] };
+type Msg = { from: "me" | "bot"; text: string; best?: Doc; related?: Doc[]; contact?: boolean };
+
+/** Problem with the app? Tammy's phone and email, only for reporting app problems. */
+export function AppHelpContact() {
+  return (
+    <div className="helper-contact">
+      <p className="helper-hit-kind">Problem with the app? Contact Tammy</p>
+      <p className="helper-contact-line">(346) 824-3316 · smiles2322@gmail.com</p>
+      <div className="helper-actions">
+        <a className="helper-btn main" href="tel:+13468243316">Call</a>
+        <a className="helper-btn" href="sms:+13468243316">Text</a>
+        <a className="helper-btn" href={"mailto:smiles2322@gmail.com?subject=" + encodeURIComponent("Aunt Jodi's Caregivers app issue")}>Email</a>
+      </div>
+    </div>
+  );
+}
+const APP_PROBLEM = /(tammy|tammys|bug|bugs|problem|problems|broken|issue|issues|glitch|error|crash|crashing|help|e-?mail|contact)|not working|doesn'?t work|isn'?t working|won'?t work|stopped working/i;
 
 export function navTo(l: Link) {
   try { if (l.sub) sessionStorage.setItem(l.tab === "care" ? "ajc-care-view" : "ajc-forum-view", l.sub); } catch { /* */ }
@@ -85,6 +101,10 @@ export default function HelperChat({ page, say, onClose, onMood, face }: { page:
     const hits = search(t, live());
     const seen = new Set<string>(); const top: Doc[] = [];
     for (const h of hits) { if (seen.has(h.doc.title)) continue; seen.add(h.doc.title); top.push(h.doc); if (top.length === 3) break; }
+    if (APP_PROBLEM.test(t)) {
+      setMsgs((m) => [...m, { from: "me", text: t }, { from: "bot", text: "Something not working in the app? Tammy can help. Call, text or email her here.", contact: true, best: top[0], related: top.slice(1, 3) }]);
+      onMood("happy"); setQ(""); return;
+    }
     const bot: Msg = top.length
       ? { from: "bot", text: FOUND[(say + n) % FOUND.length], best: top[0], related: top.slice(1) }
       : { from: "bot", text: NONE[(say + n) % NONE.length] };
@@ -98,12 +118,16 @@ export default function HelperChat({ page, say, onClose, onMood, face }: { page:
     <div className="helper-chat" style={style} role="dialog" aria-label="Ask the helper">
       <div className="helper-chat-head">
         <div className="helper-chat-title">{face}<p className="helper-who">Ask the helper</p></div>
-        <button className="helper-btn" onClick={onClose} aria-label="Close the chat">Close</button>
+        <div className="helper-chat-tools">
+          <button className="helper-btn" onClick={() => ask("Problem with the app")}>App problem?</button>
+          <button className="helper-btn" onClick={onClose} aria-label="Close the chat">Close</button>
+        </div>
       </div>
       <div className="helper-chat-list" ref={list} aria-live="polite">
         {msgs.map((m, i) => (
           <div key={i} className={"helper-msg " + m.from}>
             <p>{m.text}</p>
+            {m.contact && <AppHelpContact />}
             {m.best && (
               <div className="helper-hit">
                 <p className="helper-hit-kind">{m.best.kind === "Live" ? "Right now" : m.best.kind}</p>

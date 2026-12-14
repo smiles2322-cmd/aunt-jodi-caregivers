@@ -54,11 +54,12 @@
 
 /* ---- Pen buddy: lively, expressive, CSS only ---- */
 .buddy-svg { overflow: visible; transition: transform .25s ease; transform-origin: 100% 100%; }
-.helper.mini .helper-buddy .buddy-svg { width: 70px; height: 86px; }
-.helper.in-sheet .helper-buddy .buddy-svg { width: 50px; height: 61px; }
+.buddy-svg { width: 108px; height: 132px; }
+.helper.mini .helper-buddy .buddy-svg { width: 78px; height: 95px; }
+.helper.in-sheet .helper-buddy .buddy-svg { width: 56px; height: 68px; }
 .helper.scrolling .helper-buddy .buddy-svg { transform: scale(.72); }
 .helper-face .buddy-svg { width: 40px; height: 49px; }
-body:has(.helper) .app, body:has(.helper-chat) .app { padding-bottom: calc(env(safe-area-inset-bottom) + 214px); }
+body:has(.helper) .app, body:has(.helper-chat) .app { padding-bottom: calc(env(safe-area-inset-bottom) + 240px); }
 .pen-root { transform-origin: 40px 107px; animation: pen-bounce 2.4s ease-in-out infinite; }
 .pen-shadow { transform-origin: 40px 111px; animation: pen-shadow 2.4s ease-in-out infinite; }
 .pen-tilt { transform-origin: 40px 64px; }
@@ -72,6 +73,9 @@ body:has(.helper) .app, body:has(.helper-chat) .app { padding-bottom: calc(env(s
 .pen-eye { transform-box: fill-box; transform-origin: 50% 50%; transition: transform .2s; }
 .pen.expr-happy, .pen.expr-wave, .pen.expr-cheer { --lid: .3; --lidlow: .28; }
 .pen.expr-thinking { --lid: .22; }
+.pen.expr-gentle { --lid: .16; --lidlow: .12; }
+/* gentle: a calm smile with a soft sway */
+.pen.expr-gentle .pen-tilt { animation: pen-sway 4.5s ease-in-out infinite; }
 .pen.expr-alert .pen-eye, .pen.expr-worried .pen-eye { transform: scale(1.13); }
 .pen.expr-cheer .pen-cheek, .pen.expr-wave .pen-cheek { opacity: 1; }
 .pen-cheek { opacity: .8; }
@@ -115,12 +119,6 @@ body:has(.helper) .app, body:has(.helper-chat) .app { padding-bottom: calc(env(s
 .pen.idle-stretch .pen-root { animation: pen-stretch 1.7s ease-in-out; }
 .pen.idle-stretch .pen-arm-l { transform: rotate(112deg); }
 .pen.idle-stretch .pen-arm-r { transform: rotate(-14deg); }
-.pen.idle-twirl .pen-tilt { animation: pen-twirl 1.1s cubic-bezier(.5, 0, .3, 1); }
-.pen.idle-yawn { --lid: .82; }
-.pen.idle-yawn .pen-arm-r { transform: rotate(203deg); }
-.pen.idle-yawn .pen-root { animation: pen-stretch 1.7s ease-in-out; }
-.pen.idle-tap .pen-tilt { transform-origin: 40px 107px; animation: pen-tap .28s ease-in-out 6; }
-.pen.idle-shimmy .pen-tilt { animation: pen-shimmy .16s ease-in-out 10 alternate; }
 .pen.idle-scribble .pen-tilt { animation: pen-scribble 1.7s ease-in-out; }
 .pen-scribble path:first-child { stroke-dasharray: 60; stroke-dashoffset: 60; animation: pen-draw 1.7s ease-out forwards; }
 .pen-scribble path:last-child { transform-box: fill-box; transform-origin: 50% 50%; animation: pen-spark .9s ease-in-out .8s 1 both; }
@@ -148,12 +146,16 @@ body:has(.helper) .app, body:has(.helper-chat) .app { padding-bottom: calc(env(s
 @keyframes pen-talk { from { transform: scaleY(.3); } to { transform: scaleY(1.05); } }
 @keyframes pen-browbob { from { transform: translateY(0); } to { transform: translateY(-2px); } }
 @keyframes pen-stretch { 0%, 100% { transform: scale(1, 1); } 45%, 65% { transform: translateY(-3px) scale(.92, 1.14); } }
-@keyframes pen-twirl { from { transform: rotate(0); } to { transform: rotate(360deg); } }
-@keyframes pen-tap { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-6deg); } }
-@keyframes pen-shimmy { from { transform: translateX(-3px) rotate(-4deg); } to { transform: translateX(3px) rotate(4deg); } }
 @keyframes pen-scribble { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(-20deg); } 30% { transform: rotate(-16deg) translate(2px, -1px); } 45% { transform: rotate(-22deg) translate(-1px, 1px); } 60% { transform: rotate(-17deg) translate(2px, 0); } 75% { transform: rotate(-20deg); } }
 @keyframes pen-draw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .pen *, .helper .buddy-svg { animation: none !important; transition: none !important; }
   .helper.scrolling .helper-buddy .buddy-svg { transform: none; }
 }
+.pen.idle-nod .pen-tilt { animation: pen-nod .55s ease-in-out 2; }
+@keyframes pen-nod { 0%, 100% { transform: rotate(0) translateY(0); } 50% { transform: rotate(3deg) translateY(2px); } }
+.helper-contact { margin-top: 8px; background: #FFF6EE; border: 1px solid #E2B79C; border-radius: 12px; padding: 8px 10px; display: grid; gap: 4px; }
+.helper-contact-line { font-size: 13.5px; color: #2A1E17; font-weight: 600; margin: 0; }
+.helper-contact .helper-actions { margin-top: 4px; }
+a.helper-btn { text-decoration: none; display: inline-block; }
+.helper-chat-tools { display: flex; gap: 6px; }

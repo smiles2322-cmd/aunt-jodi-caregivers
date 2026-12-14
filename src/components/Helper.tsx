@@ -4,7 +4,7 @@ import { useMeds, dueItems, MED_LABEL, dueText } from "../meds";
 import { getDraft } from "../draft";
 import { CHECKLIST_SECTIONS, DAY_ONLY_ITEMS, isDayShiftStart, TRAINING } from "../data";
 import { ct } from "../tz";
-import HelperChat, { navTo } from "./HelperChat";
+import HelperChat, { navTo, AppHelpContact } from "./HelperChat";
 import "./Helper.css";
 
 /** A friendly, free, on-device helper (plain app logic, no AI service).
@@ -12,8 +12,8 @@ import "./Helper.css";
  *  needs attention, and opens a small chat to search the app. */
 
 type Mood = "happy" | "alert" | "thinking";
-type Tip = { id: string; mood: Mood; text: string; sit?: boolean; go?: { tab: string; label: string; sub?: string; subLabel?: string } };
-type P = [string, Mood?];
+type Tip = { id: string; mood: Mood; face?: Expr; text: string; sit?: boolean; go?: { tab: string; label: string; sub?: string; subLabel?: string } };
+type P = [string, Expr?];
 
 const TUCK = "ajc-helper-tucked", ROT = "ajc-helper-rot", SAY = "ajc-helper-say";
 const HOUSE = ["Empty all trash cans into the big trash can.", "Clean the microwave.", "Dust the ceiling fan."];
@@ -32,64 +32,60 @@ const pick = (id: string, say: number, list: string[]) => list[(say + hash(id)) 
 const listJoin = (a: string[]) => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0] || "");
 const CARE = (sub: string, subLabel: string, label: string) => ({ tab: "care", sub, subLabel, label });
 
-/** Tips for each page and section. Facts come from what the app already says on that page. */
+const MENU_COMMON: P[] = [
+  ["Add the app to your Home Screen: in Safari tap Share, then Add to Home Screen."],
+  ["Set Aunt Jodi's home spot here so arrival tracking knows when you reach the house."],
+];
+/** Tips for each page and section, each said once across the whole app. The face matches what the tip says. */
 const POOLS: Record<string, P[]> = {
   "home": [
     ["Write what happened this shift in the Updates box, then tap Save so the team can read it."],
-    ["Arriving? Tap Clock in. Leaving? Tap Clock out. Those taps are the record of your shift."],
-    ["Turn on arrival tracking in the Here card, and the app can clock you in when you reach Aunt Jodi's home while it's open and unlocked.", "thinking"],
+    ["Clock in when you arrive and clock out when you leave. Each one opens a text to Jodi, and on iPhone you tap Send to finish it."],
+    ["Turn on arrival tracking in the Here card, and the app can clock you in when you reach Aunt Jodi's home while it's open and unlocked."],
     ["The Care notes card has standing care info. Give it a quick read each shift."],
-    ["Need someone fast? The Call card has the numbers you need."],
+    ["Need someone fast? The Call card has the numbers you need.", "thinking"],
     ["The On now card shows who is on shift right now."],
-    ["Clocking in and out opens a text to Jodi. On iPhone, tap Send to finish it.", "thinking"],
-    ["Tap me any time and ask a question, like \"how do I clock out\"."],
+    ["Tap me any time and ask a question, like \"how do I clock out\".", "happy"],
   ],
   "home-locked": [
-    ["Welcome! Pick your name and type your PIN to unlock."],
-    ["Once you unlock, you can clock in, write your shift update, and sign your checklist."],
-    ["Your PIN is yours alone. Never share it, even with the team.", "thinking"],
-    ["Typed something and got locked out? Unsaved words stay on this phone until you unlock and tap Save."],
+    ["Welcome! Pick your name and type your PIN. Then you can clock in, write your update, and sign your checklist.", "happy"],
+    ["Typed something and got locked out? Unsaved words stay on this phone until you unlock and tap Save.", "thinking"],
   ],
   "pin": [
     ["Choose your own PIN, 4 to 6 digits. Pick something easy for you and hard for others to guess."],
-    ["Type the new PIN twice so the app knows it matches.", "thinking"],
-    ["Keep your PIN private. You'll use it every time you unlock."],
+    ["Type the new PIN twice so the app knows it matches."],
+    ["Keep your PIN private. Never share it, even with the team."],
   ],
   "care-checklist": [
-    ["Tap a section to open it, then check off each task as you finish it."],
-    ["When you're done, add your initials and sign the checklist at the bottom of this page.", "thinking"],
-    ["Your checks save as you tap, so switching tabs won't lose them."],
+    ["Tap a section to open it and check off each task as you finish it. Your checks save as you tap."],
+    ["When you're done, add your initials and sign the checklist at the bottom of this page."],
     ["Your signed checklists show up in My signed history at the bottom."],
-    ["Once the tasks are done and Aunt Jodi is comfortable and safe, sit down and rest. You do not have to stay busy."],
+    ["Once the tasks are done and Aunt Jodi is comfortable and safe, sit down and rest. You do not have to stay busy.", "happy"],
   ],
   "care-meds": [
-    ["Turn on the alarm on this phone here. iPhone needs one tap first to allow sound.", "thinking"],
-    ["Keep the app open on screen during your shift so the med alarm can ring."],
+    ["Turn on the alarm on this phone and keep the app open on screen during your shift. iPhone needs one tap first to allow sound."],
     ["As a backup, add the next alarm to your iPhone Calendar."],
-    ["Follow the current hospice orders and medication labels. Never give a dose early or more often than prescribed.", "thinking"],
+    ["Follow the current hospice orders and medication labels. Never give a dose early or more often than prescribed."],
     ["Lorazepam is every 8 hours and hydrocodone every 4 hours, only as prescribed."],
-    ["Logged a dose by mistake? Find it in the Med log and tap Undo."],
+    ["Logged a dose by mistake? Find it in the Med log and tap Undo.", "thinking"],
   ],
   "care-recipes": [
-    ["Looking for meal ideas? Browse the recipes here for Aunt Jodi's meals and snacks."],
+    ["Looking for meal ideas? Browse the recipes here for Aunt Jodi's meals and snacks.", "thinking"],
     ["Keep Aunt Jodi's drinking water refilled and within reach."],
-    ["Breakfast is part of the morning routine, 4:30 to 6:00 AM.", "thinking"],
+    ["Breakfast is part of the morning routine, 4:30 to 6:00 AM."],
     ["Bed exercise moves are here too. Read Before you start first."],
   ],
   "care-purewick": [
-    ["Aunt Jodi uses the moisture wick system and no longer has a catheter."],
-    ["Check the moisture wick system and change it as needed.", "thinking"],
+    ["Aunt Jodi uses the moisture wick system and no longer has a catheter. Check it and change it as needed."],
     ["Tap Log now on a task to record PureWick care."],
-    ["Need a refresher? Open How to clean and maintain the PureWick."],
+    ["Need a refresher? Open How to clean and maintain the PureWick.", "thinking"],
   ],
   "care-locked": [
-    ["Unlock on Home with your PIN to open your checklist."],
-    ["After you unlock, you can check off tasks, sign, and see your history.", "thinking"],
+    ["The Care tab holds the checklist, Med Alarms, Recipes and PureWick. Unlock on Home to use them."],
   ],
   "forum-daily": [
-    ["A new encouragement shows up here every day."],
-    ["Take a breath and read today's encouragement. You're doing important work."],
-    ["You can filter the encouragement by type to find what you need today.", "thinking"],
+    ["A new encouragement shows up here every day. Take a breath and read it. You're doing important work.", "happy"],
+    ["You can filter the encouragement by type to find what you need today."],
     ["Team topics are one tap away at the top of the Forum."],
   ],
   "forum-topics": [
@@ -99,41 +95,34 @@ const POOLS: Record<string, P[]> = {
     ["Jodi's pinned message sits at the top of a topic. Check it first."],
   ],
   "forum-locked": [
-    ["Unlock with your name and PIN to read and post in team topics."],
-    ["Team topics are private to the care team.", "thinking"],
+    ["Team topics are private to the care team. Unlock on Home to read and post."],
     ["Daily inspiration is open to everyone. Tap it at the top of the Forum."],
   ],
   "training": [
-    ["Open a lesson and read it all the way through. Each lesson you open gets a check."],
-    ["Finish the lessons, then take the quiz. You pass with 80 percent.", "thinking"],
-    ["Didn't pass yet? Review the lessons and try the quiz again."],
+    ["Read each lesson, then take the quiz. You pass with 80 percent."],
     ["CPR tip from the lessons: push hard and fast, at least 2 inches deep, 100 to 120 times a minute."],
-    ["Fire safety: keep oxygen tubing away from flames, candles, and smoking materials.", "thinking"],
+    ["Fire safety: keep oxygen tubing away from flames, candles, and smoking materials."],
     ["Know two ways out of every room, and keep the paths clear."],
   ],
   "menu": [
-    ["Handing the phone to someone else? Tap Lock / switch caregiver first."],
-    ["You can change your PIN here any time. Keep it private.", "thinking"],
-    ["Add the app to your Home Screen: in Safari tap Share, then Add to Home Screen."],
-    ["Set Aunt Jodi's home spot here so arrival tracking knows when you reach the house."],
+    ["Handing the phone to someone else? Tap Lock / switch caregiver first.", "thinking"],
+    ["Change my PIN lets you pick a new PIN any time."],
     ["Export my data downloads a copy of your own records."],
+    ...MENU_COMMON,
   ],
   "menu-locked": [
     ["Unlock on Home to see your own records."],
-    ["Add the app to your Home Screen: in Safari tap Share, then Add to Home Screen.", "thinking"],
-    ["Set Aunt Jodi's home spot here so arrival tracking knows when you reach the house."],
+    ...MENU_COMMON,
   ],
   "sheet-lesson": [
     ["Read this lesson all the way through, then close it and open the next one."],
-    ["When every lesson is done, take the quiz. You pass with 80 percent.", "thinking"],
   ],
   "sheet-quiz": [
-    ["Take your time and pick the best answer for each question.", "thinking"],
-    ["You pass with 80 percent. If you miss it, review the lessons and try again."],
+    ["Take your time and pick the best answer for each question."],
+    ["Missed it? Review the lessons and try the quiz again.", "thinking"],
   ],
   "sheet-topic": [
-    ["Give your topic a short, clear title so the team knows what it's about.", "thinking"],
-    ["Topics are private to the care team."],
+    ["Give your topic a short, clear title so the team knows what it's about."],
   ],
   "sheet": [["Finish here, then close this window to go back."]],
 };
@@ -212,12 +201,12 @@ export default function Helper({ page }: { page: string }) {
       for (const d of due) {
         const left = d.due.getTime() - now, M = MED_LABEL[d.med], t = dueText(d.due), id = "med-now|" + d.key + "|" + d.due.toISOString();
         if (left > 15 * 60000) continue;
-        out.push({ id, mood: "alert", sit: true, go: medGo, text: left < 0
+        out.push({ id, mood: "alert", face: "worried", sit: true, go: medGo, text: left < 0
           ? pick(id, say, [M + " was due at " + t + ". If it was given, log it so the next dose time stays right.", "Heads up: " + M + " came due at " + t + ". Check the hospice order, and log it once it's given.", M + " is past due. It was due at " + t + ". If it's been given, please log it."])
           : pick(id, say, [M + " is due at " + t + ", in about " + mins(left) + " minutes. Follow the hospice order and log it once it's given.", "Coming up: " + M + " at " + t + ". That's about " + mins(left) + " minutes from now.", "Get ready, " + M + " is due in about " + mins(left) + " minutes, at " + t + "."]) });
       }
-      if (unsaved) out.push({ id: "unsaved", mood: "alert", sit: true, go: page === "home" ? undefined : { tab: "home", label: "Go to Updates" }, text: pick("unsaved", say, ["You have words in the Updates box that aren't saved yet. Tap Save so the team can see them.", "Your update isn't saved yet. Head to the Updates box on Home and tap Save.", "Don't lose your note! The Updates box has unsaved words waiting for Save."]) });
-      if (!open && srv!.me.role !== "admin") out.push({ id: "clockin", mood: "alert", sit: true, go: page === "home" ? undefined : { tab: "home", label: "Go to Home" }, text: pick("clockin", say, ["You're not clocked in yet. When your shift starts, tap Clock in on Home.", "Psst, the app doesn't have you on the clock yet. Tap Clock in on Home when you arrive.", "Just arrived? Don't forget to clock in on Home so your shift is on the record."]) });
+      if (unsaved) out.push({ id: "unsaved", mood: "alert", face: "alert", sit: true, go: page === "home" ? undefined : { tab: "home", label: "Go to Updates" }, text: pick("unsaved", say, ["You have words in the Updates box that aren't saved yet. Tap Save so the team can see them.", "Your update isn't saved yet. Head to the Updates box on Home and tap Save.", "Don't lose your note! The Updates box has unsaved words waiting for Save."]) });
+      if (!open && srv!.me.role !== "admin") out.push({ id: "clockin", mood: "alert", face: "worried", sit: true, go: page === "home" ? undefined : { tab: "home", label: "Go to Home" }, text: pick("clockin", say, ["You're not clocked in yet. When your shift starts, tap Clock in on Home.", "Psst, the app doesn't have you on the clock yet. Tap Clock in on Home when you arrive.", "Just arrived? Don't forget to clock in on Home so your shift is on the record."]) });
 
       // Checklist items for this shift (day-only items on day shifts only, same rule as the Care tab).
       const sc = ct(open ? new Date(open.in_at) : new Date(now));
@@ -235,7 +224,7 @@ export default function Helper({ page }: { page: string }) {
         const end = open.planned_out_at ? new Date(open.planned_out_at).getTime()
           : nextAt > inAt && nextAt - inAt < 24 * 3600e3 ? nextAt : inAt + (srv!.max_shift_hours ?? 12) * 3600e3;
         const toEnd = end - now, id = "endshift|" + open.id, n = left + " checklist item" + (left === 1 ? "" : "s"), are = left === 1 ? " is" : " are", need = left === 1 ? " needs" : " need";
-        if (left > 0 && toEnd <= 60 * 60000) out.push({ id, mood: "alert", sit: true, go: checkGo, text: toEnd > 0
+        if (left > 0 && toEnd <= 60 * 60000) out.push({ id, mood: "alert", face: "alert", sit: true, go: checkGo, text: toEnd > 0
           ? pick(id, say, ["About " + mins(toEnd) + " minutes left in your shift, and " + n + are + " still open. Check them off before you clock out.", "Almost done! " + n + are + " still open with about " + mins(toEnd) + " minutes to go.", "Before you head out, " + n + need + " a check on the Care tab."])
           : pick(id, say, ["Your shift is wrapping up, and " + n + are + " still open on the Care tab.", "Before you clock out, " + n + need + " a check on the Care tab."]) });
         if (houseLeft.length && (page === "home" || pageKey === "care-checklist")) {
@@ -247,26 +236,26 @@ export default function Helper({ page }: { page: string }) {
           const intro = pick(hid, say, ["Household reminder: ", "Quick house check: ", "Don't forget: "]);
           let t = bits.length ? intro + listJoin(bits) + "." : "";
           if (blue) t += (t ? " " : intro) + "Day shift: take the bag out of the big trash can and put it in the blue trash can outside.";
-          out.push({ id: hid, mood: "thinking", sit: true, go: checkGo, text: t });
+          out.push({ id: hid, mood: "happy", face: "gentle", sit: true, go: checkGo, text: t });
         }
       }
       if (pageKey === "care-checklist") {
         const done = total - left;
-        out.push({ id: "progress", mood: "happy", text: left === 0 ? "Every task on your checklist is checked. Wonderful work! Don't forget to sign." : pick("progress", say, [done + " of " + total + " tasks checked so far. Keep going!", "You're at " + done + " of " + total + ". Nice progress.", left + " task" + (left === 1 ? "" : "s") + " left on your checklist. You've got this."]) });
+        out.push({ id: "progress", mood: "happy", face: left === 0 ? "cheer" : "happy", text: left === 0 ? "Every task on your checklist is checked. Wonderful work!" : pick("progress", say, [done + " of " + total + " tasks checked so far. Keep going!", "You're at " + done + " of " + total + ". Nice progress.", left + " task" + (left === 1 ? "" : "s") + " left on your checklist. You've got this."]) });
       }
       const soon = due.find((d) => { const l = d.due.getTime() - now; return l > 15 * 60000 && l <= 2 * 3600e3; });
       if (soon) { const id = "med-soon|" + soon.key + "|" + soon.due.toISOString(), M = MED_LABEL[soon.med], t = dueText(soon.due);
-        out.push({ id, mood: "thinking", sit: true, go: medGo, text: pick(id, say, ["Heads up: the next " + M + " dose is due at " + t + ".", "Later this shift: " + M + " at " + t + ".", "Plan ahead, " + M + " is due at " + t + "."]) }); }
-      if (pageKey === "care-meds" && !soon && due[0] && due[0].due.getTime() - now > 2 * 3600e3) out.push({ id: "med-next", mood: "happy", text: "Next up: " + MED_LABEL[due[0].med] + " at " + dueText(due[0].due) + "." });
+        out.push({ id, mood: "happy", face: "gentle", sit: true, go: medGo, text: pick(id, say, ["Heads up: the next " + M + " dose is due at " + t + ".", "Later this shift: " + M + " at " + t + ".", "Plan ahead, " + M + " is due at " + t + "."]) }); }
+      if (pageKey === "care-meds" && !soon && due[0] && due[0].due.getTime() - now > 2 * 3600e3) out.push({ id: "med-next", mood: "happy", face: "gentle", text: "Next up: " + MED_LABEL[due[0].med] + " at " + dueText(due[0].due) + "." });
     }
     if (pageKey === "training" && mine) {
       const passed = TRAINING.filter((m) => (mine.training?.[m.id]?.quizScore ?? 0) >= PASS).length;
-      out.push({ id: "trainprog", mood: "happy", text: passed === TRAINING.length ? "All required training is complete. Great job!" : pick("trainprog", say, ["You've passed " + passed + " of " + TRAINING.length + " required trainings.", passed + " of " + TRAINING.length + " trainings done. Keep going!"]) });
+      out.push({ id: "trainprog", mood: "happy", face: passed === TRAINING.length ? "cheer" : "happy", text: passed === TRAINING.length ? "All required training is complete. Great job!" : pick("trainprog", say, ["You've passed " + passed + " of " + TRAINING.length + " required trainings.", passed + " of " + TRAINING.length + " trainings done. Keep going!"]) });
     }
     // Rotating page tips: start where the last visit left off.
     const pool = POOLS[pageKey] || POOLS.home;
     const r = rot % pool.length;
-    for (let i = 0; i < pool.length; i++) { const k = (r + i) % pool.length; const [text, m] = pool[k]; out.push({ id: pageKey + "#" + k, mood: m || "happy", text }); }
+    for (let i = 0; i < pool.length; i++) { const k = (r + i) % pool.length; const [text, f] = pool[k]; out.push({ id: pageKey + "#" + k, mood: f === "thinking" ? "thinking" : "happy", face: f || "gentle", text }); }
     return out;
   }, [meds, minute, unlocked, mine, srv, pageKey, page, inSheet, unsaved, say, rot, JSON.stringify(checked)]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -302,6 +291,7 @@ export default function Helper({ page }: { page: string }) {
   const [react, setReact] = useState("wave");
   const [idle, setIdle] = useState("");
   const [chatThink, setChatThink] = useState(false);
+  const [contact, setContact] = useState(false);
   const prevShow = useRef(false);
   const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   useEffect(() => {
@@ -328,7 +318,7 @@ export default function Helper({ page }: { page: string }) {
   // Idle life every few seconds, so it never sits still.
   useEffect(() => {
     if (reduced) return;
-    const IDLES = ["look", "stretch", "twirl", "yawn", "tap", "scribble", "shimmy", "look", "scribble"];
+    const IDLES = ["look", "scribble", "nod", "stretch", "look", "nod"];
     const ts: number[] = [];
     let alive = true;
     const loop = () => {
@@ -361,13 +351,13 @@ export default function Helper({ page }: { page: string }) {
     return () => clearTimeout(t);
   }, [tip.id, wave, showBubble]); // eslint-disable-line react-hooks/exhaustive-deps
   const chatMoodIn = (m: Mood) => { setChatThink(true); setTimeout(() => { setChatThink(false); setChatMood(m); }, 1100); };
-  const worriedTip = (t: Tip) => t.id.startsWith("med-now") || t.id === "clockin";
-  const cheerTip = (t: Tip) => /Wonderful work|Great job/.test(t.text);
+  // The face always matches the tip: worried for an overdue med or not clocked in, cheer for good news,
+  // thinking for questions and search, a gentle smile for routine reminders.
   let expr: Expr = chat ? (chatThink ? "thinking" : chatMood)
-    : !showBubble ? (tips.some((t) => t.sit && worriedTip(t)) ? "worried" : alerts ? "alert" : "happy")
-    : cheerTip(tip) ? "cheer" : worriedTip(tip) ? "worried" : tip.mood;
-  if (react === "wave" && (expr === "happy" || expr === "thinking")) expr = "wave";
-  const idleOn = !talking && !react && (expr === "happy" || expr === "thinking" || expr === "alert") ? idle : "";
+    : !showBubble ? (tips.some((t) => t.face === "worried") ? "worried" : alerts ? "alert" : "gentle")
+    : tip.face || (tip.mood === "thinking" ? "thinking" : "gentle");
+  if (react === "wave" && (expr === "gentle" || expr === "happy")) expr = "wave";
+  const idleOn = !talking && !react && (expr === "gentle" || expr === "happy") ? idle : "";
   const eyes = look || (showBubble && !chat && expr !== "thinking" && expr !== "worried" ? { x: -1.6, y: -1.9 } : null);
   const next = () => { setIdx((i) => (i + 1) % tips.length); if (!tip.sit) bumpRot(pageKey); setWave((w) => w + 1); };
   const tuck = () => { setTucked(true); setPeek(false); ls.set(TUCK, "1"); };
@@ -408,10 +398,12 @@ export default function Helper({ page }: { page: string }) {
         <div className="helper-bubble" ref={bubbleRef} key={tip.id + wave} aria-live="polite">
           <p className="helper-who">Helper{tips.length > 1 ? " · tip " + (Math.min(idx, tips.length - 1) + 1) + " of " + tips.length : ""}</p>
           <p className="helper-text">{tip.text}</p>
+          {contact && <AppHelpContact />}
           <div className="helper-actions">
             {tip.go && !inSheet && <button className="helper-btn main" onClick={() => navTo(tip.go!)}>{tip.go.label}</button>}
             {tips.length > 1 && <button className="helper-btn" onClick={next}>Next tip</button>}
             <button className="helper-btn" onClick={openChat}>Ask me</button>
+            <button className="helper-btn" onClick={() => { setContact((c) => !c); setPeek(true); }} aria-expanded={contact}>App problem?</button>
             <button className="helper-btn" onClick={tuck} aria-label="Tuck the helper away">Tuck away</button>
           </div>
         </div>
@@ -425,10 +417,11 @@ export default function Helper({ page }: { page: string }) {
 }
 
 /** Original character: a lively pen buddy drawn in SVG. Face, arms and body move with CSS only. */
-export type Expr = Mood | "worried" | "cheer" | "wave";
+export type Expr = Mood | "gentle" | "worried" | "cheer" | "wave";
 type Look = { x: number; y: number } | null;
 const BROWS: Record<Expr, [string, string]> = {
   happy: ["M19 30 Q27 24 37 28", "M43 28 Q53 24 61 30"],
+  gentle: ["M19 30 Q27 26 37 29", "M43 29 Q53 26 61 30"],
   wave: ["M19 27 Q27 19 37 24", "M43 24 Q53 19 61 27"],
   cheer: ["M19 27 Q27 19 37 24", "M43 24 Q53 19 61 27"],
   alert: ["M19 25 L37 32", "M43 32 L61 25"],
@@ -450,6 +443,7 @@ function Buddy({ expr = "happy", talking = false, idle = "", look = null }: { ex
     : talking ? <g className="pen-talk"><ellipse cx="40" cy="64" rx="6.4" ry="5.8" fill={INK} /><ellipse cx="40" cy="67.5" rx="3.6" ry="1.8" fill={TONGUE} /></g>
     : expr === "alert" ? <g><ellipse cx="40" cy="64.5" rx="5.2" ry="6.2" fill={INK} /><ellipse cx="40" cy="68" rx="3" ry="1.5" fill={TONGUE} /></g>
     : expr === "worried" ? <path className="pen-wobble" d="M27 66 q3.25 -3.6 6.5 0 t6.5 0 t6.5 0 t6.5 0" stroke={INK} strokeWidth="2.6" fill="none" strokeLinecap="round" />
+    : expr === "gentle" ? <path d="M30.5 62.5 Q40 70.5 49.5 62.5" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" />
     : expr === "thinking" ? <path d="M32 66 q7 3 13 -2.6" stroke={INK} strokeWidth="2.8" fill="none" strokeLinecap="round" />
     : <g><path d="M27 60 Q40 77 53 60 Q40 64 27 60 Z" fill={INK} /><ellipse cx="40" cy="66.6" rx="5.2" ry="2.2" fill={TONGUE} /></g>;
   const eye = (cx: number, side: string) => (
