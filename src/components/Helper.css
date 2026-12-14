@@ -54,7 +54,7 @@
 
 /* ---- Pen buddy: lively, expressive, CSS only ---- */
 .buddy-svg { overflow: visible; transition: transform .25s ease; transform-origin: 100% 100%; }
-.helper.mini .helper-buddy .buddy-svg { width: 62px; height: 76px; }
+.helper.mini .helper-buddy .buddy-svg { width: 70px; height: 86px; }
 .helper.in-sheet .helper-buddy .buddy-svg { width: 50px; height: 61px; }
 .helper.scrolling .helper-buddy .buddy-svg { transform: scale(.72); }
 .helper-face .buddy-svg { width: 40px; height: 49px; }

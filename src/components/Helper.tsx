@@ -299,7 +299,7 @@ export default function Helper({ page }: { page: string }) {
   const [look, setLook] = useState<{ x: number; y: number } | null>(null);
   const [scrolling, setScrolling] = useState(false);
   const [talking, setTalking] = useState(false);
-  const [react, setReact] = useState("");
+  const [react, setReact] = useState("wave");
   const [idle, setIdle] = useState("");
   const [chatThink, setChatThink] = useState(false);
   const prevShow = useRef(false);
@@ -346,9 +346,14 @@ export default function Helper({ page }: { page: string }) {
   }, [reduced]);
   // Excited wave when it appears; a talking mouth while a new tip comes in.
   useEffect(() => {
-    if (showBubble && !prevShow.current) { setReact("wave"); const t = setTimeout(() => setReact(""), 1700); prevShow.current = true; return () => clearTimeout(t); }
+    if (showBubble && !prevShow.current) setReact("wave");
     prevShow.current = showBubble;
   }, [showBubble]);
+  useEffect(() => {
+    if (!react) return;
+    const t = setTimeout(() => setReact(""), 1700);
+    return () => clearTimeout(t);
+  }, [react]);
   useEffect(() => {
     if (!showBubble) { setTalking(false); return; }
     setTalking(true);
