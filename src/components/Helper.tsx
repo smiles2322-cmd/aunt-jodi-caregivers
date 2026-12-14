@@ -189,6 +189,9 @@ export default function Helper({ page }: { page: string }) {
   const [chatMood, setChatMood] = useState<Mood>("happy");
   const [idx, setIdx] = useState(0);
   const [peek, setPeek] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  const bubbleBox = useRef<DOMRect | null>(null);
   const [wave, setWave] = useState(0);
   const known = useRef<Set<string> | null>(null);
   const lastKey = useRef("");
@@ -287,7 +290,8 @@ export default function Helper({ page }: { page: string }) {
   const alerts = tips.filter((t) => t.mood === "alert").length;
   // Never cover the unlock card (names, PIN pad and Unlock button): stay small there until the buddy is tapped.
   const lockCard = (!srv && page === "home") || !!document.querySelector(".unlock");
-  const showBubble = !tucked && !chat && (!lockCard || peek);
+  // Never sit on top of a button, link or text box: stay small while one is under the tip bubble, and pop back up when it's clear.
+  const showBubble = !tucked && !chat && (peek || (!lockCard && !blocked));
   const mood: Mood = chat ? chatMood : !showBubble ? (alerts ? "alert" : "happy") : tip.mood;
   const next = () => { setIdx((i) => (i + 1) % tips.length); if (!tip.sit) bumpRot(pageKey); setWave((w) => w + 1); };
   const tuck = () => { setTucked(true); setPeek(false); ls.set(TUCK, "1"); };
@@ -295,12 +299,37 @@ export default function Helper({ page }: { page: string }) {
   const closeChat = () => { setChat(false); bumpRot(pageKey); bumpSay(); setSay(getSay()); setRot(getRot(pageKey)); setIdx(0); };
   const show = () => { bumpRot(pageKey); bumpSay(); setSay(getSay()); setRot(getRot(pageKey)); setTucked(false); setPeek(true); ls.set(TUCK, "0"); setIdx(0); setWave((w) => w + 1); };
 
+  useEffect(() => {
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const el = bubbleRef.current, box = el?.parentElement?.getBoundingClientRect();
+      // Measure without the pop-in animation's scale: the bubble sits at the top right of the helper.
+      if (el && box) bubbleBox.current = new DOMRect(box.right - el.offsetWidth, box.top, el.offsetWidth, el.offsetHeight);
+      const b = bubbleBox.current;
+      if (!b) return;
+      let hit = false;
+      for (const el of document.querySelectorAll<HTMLElement>("main button, main a[href], main input:not([type=hidden]), main textarea, main select, main label, main [role=button]")) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height || r.bottom <= b.top + 2 || r.top >= b.bottom - 2 || r.right <= b.left + 2 || r.left >= b.right - 2) continue;
+        if (getComputedStyle(el).visibility === "hidden") continue;
+        hit = true; break;
+      }
+      setBlocked(hit);
+    };
+    const later = () => { if (!raf) raf = requestAnimationFrame(check); };
+    const onScroll = () => { setPeek(false); later(); };
+    check();
+    addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", later);
+    return () => { cancelAnimationFrame(raf); removeEventListener("scroll", onScroll); removeEventListener("resize", later); };
+  });
+
   if (chat) return <HelperChat page={page} say={say} onClose={closeChat} onMood={setChatMood} face={<span className={"helper-face mood-" + mood} key={"f" + wave + mood}><Buddy mood={mood} /></span>} />;
   if (typing) return null; // never cover a text box or the keyboard
   return (
     <div className={"helper " + (showBubble ? "open" : "tucked mini") + (inSheet ? " mini in-sheet" : "") + " mood-" + mood} role="complementary" aria-label="Helper">
       {showBubble && (
-        <div className="helper-bubble" key={tip.id + wave} aria-live="polite">
+        <div className="helper-bubble" ref={bubbleRef} key={tip.id + wave} aria-live="polite">
           <p className="helper-who">Helper{tips.length > 1 ? " · tip " + (Math.min(idx, tips.length - 1) + 1) + " of " + tips.length : ""}</p>
           <p className="helper-text">{tip.text}</p>
           <div className="helper-actions">
