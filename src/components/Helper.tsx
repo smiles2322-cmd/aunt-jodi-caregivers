@@ -76,7 +76,7 @@ const POOLS: Record<string, P[]> = {
     ["Bed exercise moves are here too. Read Before you start first."],
   ],
   "care-purewick": [
-    ["Aunt Jodi uses the moisture wick system and no longer has a catheter. Check it and change it as needed."],
+    ["Aunt Jodi uses the moisture wick system. Check it and change it as needed."],
     ["Tap Log now on a task to record PureWick care."],
     ["Need a refresher? Open How to clean and maintain the PureWick.", "thinking"],
   ],

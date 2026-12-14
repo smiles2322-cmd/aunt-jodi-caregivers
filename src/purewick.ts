@@ -1,7 +1,7 @@
 /** Official BD PureWick™ at Home care intervals and how-to text.
  *  Every interval and cleaning step is taken from BD / PureWick at Home documentation.
  *  Sources: purewickathome.com FAQ, Tips & Troubleshooting, Urine Collection System IFU,
- *  Female External Catheter Instructions for Use / How to Use, and the Welcome Booklet.
+ *  Instructions for Use / How to Use, and the Welcome Booklet.
  */
 export type WickTaskId = "wick_change" | "canister_clean" | "canister_replace" | "base_wipe";
 
@@ -25,7 +25,7 @@ export const WICK_TASKS: WickTask[] = [
     dueHours: 8,
     overdueHours: 12,
     soonHours: 1,
-    hint: "Replace the PureWick Female External Catheter at least every 8 to 12 hours, or right away if it is soiled with feces or blood. It is single-use — never wash, sanitize, or reuse a wick.",
+    hint: "Replace the PureWick wick at least every 8 to 12 hours, or right away if it is soiled with feces or blood. It is single-use — never wash, sanitize, or reuse a wick.",
   },
   {
     id: "canister_clean",
@@ -73,8 +73,8 @@ export const WICK_SAFETY = [
 export const WICK_GUIDE: GuideCard[] = [
   {
     id: "wick",
-    title: "Change the wick (Female External Catheter)",
-    source: "BD PureWick Female External Catheter Instructions for Use and How to Use, plus the PureWick at Home FAQ.",
+    title: "Change the wick",
+    source: "BD PureWick Instructions for Use and How to Use, plus the PureWick at Home FAQ.",
     steps: [
       "Replace the wick at least every 8 to 12 hours, or immediately if it is soiled with feces or blood.",
       "Wash your hands. If you are placing or removing the wick for Aunt Jodi, wear gloves.",
@@ -141,7 +141,7 @@ export const WICK_GUIDE: GuideCard[] = [
 export const WICK_SOURCES = [
   { name: "PureWick at Home FAQ", href: "https://www.purewickathome.com/faq.html" },
   { name: "Tips & Troubleshooting (official cleaning steps)", href: "https://www.purewickathome.com/troubleshooting.html" },
-  { name: "How to use the Female External Catheter", href: "https://www.purewickathome.com/how-to-use-purewick.html" },
+  { name: "How to use PureWick", href: "https://www.purewickathome.com/how-to-use-purewick.html" },
 ];
 
 export type WickStatus = "none" | "ok" | "soon" | "overdue";
