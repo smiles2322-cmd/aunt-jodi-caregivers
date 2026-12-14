@@ -150,7 +150,9 @@ body:has(.helper) .app, body:has(.helper-chat) .app { padding-bottom: calc(env(s
 .helper-contact-line { font-size: 13.5px; color: #2A1E17; font-weight: 600; margin: 0; }
 .helper-contact .helper-actions { margin-top: 4px; }
 a.helper-btn { text-decoration: none; display: inline-block; }
-.helper-chat-tools { display: flex; gap: 6px; }
+.helper-chat-tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+.helper-chat-head { flex-wrap: wrap; }
+.helper-chat-tools .helper-btn { white-space: nowrap; }
 @keyframes pen-browraise { 0%, 100% { transform: translateY(-2px); } 18% { transform: translateY(-6px); } 30% { transform: translateY(-2px); } 44% { transform: translateY(-6px); } 56% { transform: translateY(-2px); } }
 @keyframes pen-browwiggle { 0%, 100% { transform: translateY(0) rotate(0); } 20% { transform: translateY(-5px) rotate(-4deg); } 40% { transform: translateY(-1px) rotate(3deg); } 60% { transform: translateY(-5px) rotate(-3deg); } 80% { transform: translateY(-1px); } }
 @keyframes pen-browwiggle-slow { 0%, 82%, 100% { transform: translateY(0) rotate(0); } 86% { transform: translateY(-4px) rotate(-3deg); } 90% { transform: translateY(-1px) rotate(2deg); } 94% { transform: translateY(-4px) rotate(-2deg); } }
