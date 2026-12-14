@@ -201,12 +201,12 @@ export default function Helper({ page }: { page: string }) {
       for (const d of due) {
         const left = d.due.getTime() - now, M = MED_LABEL[d.med], t = dueText(d.due), id = "med-now|" + d.key + "|" + d.due.toISOString();
         if (left > 15 * 60000) continue;
-        out.push({ id, mood: "alert", face: "worried", sit: true, go: medGo, text: left < 0
+        out.push({ id, mood: "alert", face: "alert", sit: true, go: medGo, text: left < 0
           ? pick(id, say, [M + " was due at " + t + ". If it was given, log it so the next dose time stays right.", "Heads up: " + M + " came due at " + t + ". Check the hospice order, and log it once it's given.", M + " is past due. It was due at " + t + ". If it's been given, please log it."])
           : pick(id, say, [M + " is due at " + t + ", in about " + mins(left) + " minutes. Follow the hospice order and log it once it's given.", "Coming up: " + M + " at " + t + ". That's about " + mins(left) + " minutes from now.", "Get ready, " + M + " is due in about " + mins(left) + " minutes, at " + t + "."]) });
       }
       if (unsaved) out.push({ id: "unsaved", mood: "alert", face: "alert", sit: true, go: page === "home" ? undefined : { tab: "home", label: "Go to Updates" }, text: pick("unsaved", say, ["You have words in the Updates box that aren't saved yet. Tap Save so the team can see them.", "Your update isn't saved yet. Head to the Updates box on Home and tap Save.", "Don't lose your note! The Updates box has unsaved words waiting for Save."]) });
-      if (!open && srv!.me.role !== "admin") out.push({ id: "clockin", mood: "alert", face: "worried", sit: true, go: page === "home" ? undefined : { tab: "home", label: "Go to Home" }, text: pick("clockin", say, ["You're not clocked in yet. When your shift starts, tap Clock in on Home.", "Psst, the app doesn't have you on the clock yet. Tap Clock in on Home when you arrive.", "Just arrived? Don't forget to clock in on Home so your shift is on the record."]) });
+      if (!open && srv!.me.role !== "admin") out.push({ id: "clockin", mood: "alert", face: "alert", sit: true, go: page === "home" ? undefined : { tab: "home", label: "Go to Home" }, text: pick("clockin", say, ["You're not clocked in yet. When your shift starts, tap Clock in on Home.", "Psst, the app doesn't have you on the clock yet. Tap Clock in on Home when you arrive.", "Just arrived? Don't forget to clock in on Home so your shift is on the record."]) });
 
       // Checklist items for this shift (day-only items on day shifts only, same rule as the Care tab).
       const sc = ct(open ? new Date(open.in_at) : new Date(now));
@@ -318,7 +318,7 @@ export default function Helper({ page }: { page: string }) {
   // Idle life every few seconds, so it never sits still.
   useEffect(() => {
     if (reduced) return;
-    const IDLES = ["look", "scribble", "nod", "stretch", "look", "nod"];
+    const IDLES = ["look", "brows", "tap", "look", "brows", "look"];
     const ts: number[] = [];
     let alive = true;
     const loop = () => {
@@ -351,14 +351,14 @@ export default function Helper({ page }: { page: string }) {
     return () => clearTimeout(t);
   }, [tip.id, wave, showBubble]); // eslint-disable-line react-hooks/exhaustive-deps
   const chatMoodIn = (m: Mood) => { setChatThink(true); setTimeout(() => { setChatThink(false); setChatMood(m); }, 1100); };
-  // The face always matches the tip: worried for an overdue med or not clocked in, cheer for good news,
+  // The face always matches the tip: raised brows, a knock on the glass and a point at the bubble for urgent tips, cheer for good news,
   // thinking for questions and search, a gentle smile for routine reminders.
   let expr: Expr = chat ? (chatThink ? "thinking" : chatMood)
-    : !showBubble ? (tips.some((t) => t.face === "worried") ? "worried" : alerts ? "alert" : "gentle")
+    : !showBubble ? (alerts ? "alert" : "gentle")
     : tip.face || (tip.mood === "thinking" ? "thinking" : "gentle");
   if (react === "wave" && (expr === "gentle" || expr === "happy")) expr = "wave";
   const idleOn = !talking && !react && (expr === "gentle" || expr === "happy") ? idle : "";
-  const eyes = look || (showBubble && !chat && expr !== "thinking" && expr !== "worried" ? { x: -1.6, y: -1.9 } : null);
+  const eyes = look || (showBubble && !chat && expr !== "thinking" ? { x: -1.6, y: -1.9 } : null);
   const next = () => { setIdx((i) => (i + 1) % tips.length); if (!tip.sit) bumpRot(pageKey); setWave((w) => w + 1); };
   const tuck = () => { setTucked(true); setPeek(false); ls.set(TUCK, "1"); };
   const openChat = () => { setChatMood("happy"); setChat(true); setWave((w) => w + 1); };
@@ -417,15 +417,14 @@ export default function Helper({ page }: { page: string }) {
 }
 
 /** Original character: a lively pen buddy drawn in SVG. Face, arms and body move with CSS only. */
-export type Expr = Mood | "gentle" | "worried" | "cheer" | "wave";
+export type Expr = Mood | "gentle" | "cheer" | "wave";
 type Look = { x: number; y: number } | null;
 const BROWS: Record<Expr, [string, string]> = {
   happy: ["M19 30 Q27 24 37 28", "M43 28 Q53 24 61 30"],
   gentle: ["M19 30 Q27 26 37 29", "M43 29 Q53 26 61 30"],
   wave: ["M19 27 Q27 19 37 24", "M43 24 Q53 19 61 27"],
   cheer: ["M19 27 Q27 19 37 24", "M43 24 Q53 19 61 27"],
-  alert: ["M19 25 L37 32", "M43 32 L61 25"],
-  worried: ["M19 32 Q28 30 37 24", "M43 24 Q52 30 61 32"],
+  alert: ["M19 24 Q27 13 37 21", "M43 21 Q53 13 61 24"],
   thinking: ["M19 31 L37 30", "M43 26 Q53 18 61 25"],
 };
 const star = (x: number, y: number, r: number) => "M" + x + " " + (y - r) + " Q" + x + " " + y + " " + (x + r) + " " + y + " Q" + x + " " + y + " " + x + " " + (y + r) + " Q" + x + " " + y + " " + (x - r) + " " + y + " Q" + x + " " + y + " " + x + " " + (y - r) + " Z";
@@ -435,14 +434,10 @@ function Buddy({ expr = "happy", talking = false, idle = "", look = null }: { ex
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const def: Look = expr === "thinking" ? { x: -2.2, y: -3.2 } : null;
   const lx = (look || def)?.x ?? 0, ly = (look || def)?.y ?? 0;
-  const yawn = idle === "yawn";
-  const wide = expr === "alert" || expr === "worried";
-  const pr = wide ? 3.4 : 5;
+  const pr = 5;
   const [bl, br] = BROWS[expr];
-  const mouth = yawn ? <ellipse cx="40" cy="65" rx="7" ry="8" fill={INK} />
-    : talking ? <g className="pen-talk"><ellipse cx="40" cy="64" rx="6.4" ry="5.8" fill={INK} /><ellipse cx="40" cy="67.5" rx="3.6" ry="1.8" fill={TONGUE} /></g>
-    : expr === "alert" ? <g><ellipse cx="40" cy="64.5" rx="5.2" ry="6.2" fill={INK} /><ellipse cx="40" cy="68" rx="3" ry="1.5" fill={TONGUE} /></g>
-    : expr === "worried" ? <path className="pen-wobble" d="M27 66 q3.25 -3.6 6.5 0 t6.5 0 t6.5 0 t6.5 0" stroke={INK} strokeWidth="2.6" fill="none" strokeLinecap="round" />
+  const mouth = talking ? <g className="pen-talk"><ellipse cx="40" cy="64" rx="6.4" ry="5.8" fill={INK} /><ellipse cx="40" cy="67.5" rx="3.6" ry="1.8" fill={TONGUE} /></g>
+    : expr === "alert" ? <g><path d="M30 61 Q40 73 50 61 Q40 64.5 30 61 Z" fill={INK} /><ellipse cx="40" cy="66.4" rx="3.6" ry="1.6" fill={TONGUE} /></g>
     : expr === "gentle" ? <path d="M30.5 62.5 Q40 70.5 49.5 62.5" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" />
     : expr === "thinking" ? <path d="M32 66 q7 3 13 -2.6" stroke={INK} strokeWidth="2.8" fill="none" strokeLinecap="round" />
     : <g><path d="M27 60 Q40 77 53 60 Q40 64 27 60 Z" fill={INK} /><ellipse cx="40" cy="66.6" rx="5.2" ry="2.2" fill={TONGUE} /></g>;
@@ -452,7 +447,7 @@ function Buddy({ expr = "happy", talking = false, idle = "", look = null }: { ex
       <ellipse cx={cx} cy="44" rx="9.5" ry="11" fill="#fff" />
       <g clipPath={"url(#" + uid + side + ")"}>
         <g className="pen-look" style={{ transform: "translate(" + lx + "px, " + ly + "px)" }}>
-          <g className="pen-dart"><circle cx={cx} cy="45" r={pr} fill={INK} /><circle cx={cx - 1.8} cy="42.6" r="1.8" fill="#fff" /></g>
+          <circle cx={cx} cy="45" r={pr} fill={INK} /><circle cx={cx - 1.8} cy="42.6" r="1.8" fill="#fff" />
         </g>
         <rect className="pen-lid" x={cx - 10.5} y="32.8" width="21" height="22.4" fill={LID} />
         <rect className="pen-lid-low" x={cx - 10.5} y="32.8" width="21" height="22.4" fill={LID} />
@@ -466,7 +461,6 @@ function Buddy({ expr = "happy", talking = false, idle = "", look = null }: { ex
       {(expr === "cheer" || expr === "wave") && <g className="pen-sparkles">
         <path d={star(-6, 10, 7)} fill={GOLD} /><path d={star(86, 0, 6)} fill={CLAY} /><path d={star(-8, 48, 5)} fill={CLAY} /><path d={star(88, 52, 7)} fill={GOLD} />
       </g>}
-      {idle === "scribble" && <g className="pen-scribble"><path d="M52 113 q4 -7 8 0 t8 0 t8 0 t7 -1" stroke={CLAY} strokeWidth="2.4" fill="none" strokeLinecap="round" /><path d={star(89, 106, 4.5)} fill={GOLD} /></g>}
       <g className="pen-root">
         <g className="pen-tilt">
           <path d="M14 80 L66 80 L49 97 L31 97 Z" fill="#E9C9A6" stroke="#8A5A3C" strokeWidth="2.4" strokeLinejoin="round" />
@@ -489,8 +483,7 @@ function Buddy({ expr = "happy", talking = false, idle = "", look = null }: { ex
           </g>
           <g className="pen-arm-l"><path d="M14 54 q-9 5 -8 15" stroke="#5C4033" strokeWidth="4.2" fill="none" strokeLinecap="round" /><circle cx="6" cy="69" r="3.8" fill="#F4E1D3" stroke="#5C4033" strokeWidth="2" /></g>
           <g className="pen-arm-r"><path d="M66 52 q10 -6 9 -17" stroke="#5C4033" strokeWidth="4.2" fill="none" strokeLinecap="round" /><circle cx="75" cy="35" r="3.8" fill="#F4E1D3" stroke="#5C4033" strokeWidth="2" /></g>
-          {expr === "worried" && <path className="pen-sweat" d="M72 4 q-7.5 11.5 0 15 q7.5 -3.5 0 -15 Z" fill="#BFE0F5" stroke="#6F9CC0" strokeWidth="1.4" />}
-          {expr === "alert" && <g className="pen-mark"><rect x="80" y="-8" width="5.5" height="14" rx="2.75" fill={CLAY} /><circle cx="82.75" cy="11" r="2.9" fill={CLAY} /></g>}
+          {(expr === "alert" || idle === "tap") && <g className="pen-knock" stroke={CLAY} strokeWidth="2.4" fill="none" strokeLinecap="round"><path d="M80 14 q6 6 0 12" /><path d="M85 10 q10 10 0 20" /><path d="M63 14 q-6 6 0 12" /></g>}
           {expr === "thinking" && <g className="pen-dots" fill={CLAY}><circle cx="72" cy="6" r="2.2" /><circle cx="79" cy="-1" r="3" /><circle cx="87" cy="-9" r="4" /></g>}
         </g>
       </g>
