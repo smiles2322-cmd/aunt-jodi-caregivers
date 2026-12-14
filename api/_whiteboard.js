@@ -2,7 +2,9 @@
 // and returns one warm paragraph for the caregiver's Updates box. The image lives in memory for this one request only:
 // it is never saved, stored, logged, or sent back. Nothing is saved here; the caregiver checks the words and taps Save.
 
-export const MODEL = process.env.WHITEBOARD_MODEL || "gemini-2.5-flash";
+export const MODEL = process.env.WHITEBOARD_MODEL || "gemini-flash-latest";
+// Used once if the main model is busy or slow (the free tier sometimes answers "high demand").
+export const FALLBACK = process.env.WHITEBOARD_FALLBACK_MODEL || "gemini-3.5-flash-lite";
 const KEY = () => process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "";
 
 const SYSTEM = `You read a photo of the caregiving whiteboard for Aunt Jodi and turn it into a shift update written by the caregiver who took the photo.
@@ -24,20 +26,24 @@ export async function readWhiteboard(image, nowMs = Date.now()) {
   const m = /^data:(image\/jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(image || "");
   if (!m) return { ok: false, error: "bad_image" };
   const when = new Date(nowMs).toLocaleString("en-US", { timeZone: "America/Chicago", dateStyle: "full", timeStyle: "short" });
-  let r;
-  try {
-    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
-      method: "POST", signal: AbortSignal.timeout(50000),
+  const ask = async (model, ms) => {
+    try {
+      return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST", signal: AbortSignal.timeout(ms),
       headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: "user", parts: [
           { text: `Today is ${when} in Chicago. Read this whiteboard.` },
           { inline_data: { mime_type: m[1], data: m[2] } }] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 2048, responseMimeType: "application/json", thinkingConfig: { thinkingBudget: 0 } },
+        generationConfig: { temperature: 0.2, maxOutputTokens: 2048, responseMimeType: "application/json" },
       }),
     });
-  } catch { return { ok: false, error: "ai_unreachable" }; }
+    } catch { return null; }
+  };
+  let r = await ask(MODEL, 38000);
+  if (!r || r.status === 429 || r.status === 503 || r.status === 404) r = (await ask(FALLBACK, 18000)) || r;
+  if (!r) return { ok: false, error: "ai_unreachable" };
   if (r.status === 429) return { ok: false, error: "ai_busy" };
   if (r.status === 400 || r.status === 401 || r.status === 403) {
     let reason = ""; try { reason = JSON.stringify((await r.json())?.error || {}); } catch { /* */ }
