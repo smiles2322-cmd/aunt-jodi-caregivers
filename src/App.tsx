@@ -8,6 +8,7 @@ import { IHome, ICare, IForum, ITraining, IMenu, ILock } from "./components/Icon
 import { useStore, boot, lock } from "./store";
 import { refreshAll } from "./live";
 import { MedRinger, MedLogged } from "./components/MedAlarms";
+import Helper from "./components/Helper";
 
 const Forum = lazy(() => import("./pages/Forum"));
 
@@ -82,6 +83,7 @@ export default function App() {
           </button>
         ))}
       </nav>
+      <Helper page={page} />
     </div>
   );
 }
