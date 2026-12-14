@@ -32,15 +32,37 @@ export function message(who: string, kind: "arrive" | "depart", iso: string, f: 
   return `${who} ${kind === "arrive" ? "arrived" : "departed"} for Aunt Jodi at ${fmtTime(iso)}${where(f)}.`;
 }
 
-export function getFix(timeout = 8000): Promise<Fix | null> {
+export function getFix(timeout = 20000): Promise<Fix | null> {
   return new Promise((res) => {
     if (!("geolocation" in navigator)) return res(null);
     navigator.geolocation.getCurrentPosition(
       (p) => { last = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() }; emit({ kind: "fix", fix: last }); res(last); },
       (e) => { emit({ kind: "error", msg: e.message, code: e.code }); res(null); },
-      { enableHighAccuracy: true, timeout, maximumAge: 60000 },
+      { enableHighAccuracy: true, timeout: Math.max(timeout, 20000), maximumAge: 120000 },
     );
   });
+}
+
+/** What the phone says about location for this site: "granted", "prompt", "denied", or "unknown" if the phone can't say. */
+export async function permState(): Promise<string> {
+  try { const p = await navigator.permissions?.query({ name: "geolocation" as PermissionName }); return p ? p.state : "unknown"; } catch { return "unknown"; }
+}
+export function onPermChange(cb: (state: string) => void): () => void {
+  let st: PermissionStatus | null = null; let off = false;
+  const h = () => { if (st) cb(st.state); };
+  navigator.permissions?.query({ name: "geolocation" as PermissionName }).then((p) => { if (off) return; st = p; p.addEventListener("change", h); }).catch(() => {});
+  return () => { off = true; st?.removeEventListener("change", h); };
+}
+
+/** Call straight from a tap. Asks the phone for location right inside the tap (iPhone needs that), and starts watching only after it works. */
+export function askFromTap() {
+  if (!("geolocation" in navigator)) return emit({ kind: "error", msg: "This browser has no location feature", code: 2 });
+  stopWatch();
+  navigator.geolocation.getCurrentPosition(
+    (p) => { last = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() }; emit({ kind: "fix", fix: last }); startWatch(); },
+    (e) => emit({ kind: "error", msg: e.message, code: e.code }),
+    { enableHighAccuracy: true, timeout: 30000, maximumAge: 120000 },
+  );
 }
 
 export function startWatch() {
@@ -68,7 +90,7 @@ export function startWatch() {
       if (e.code === 1 && watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; inside = null; }
       emit({ kind: "error", msg: e.message, code: e.code });
     },
-    { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 },
+    { enableHighAccuracy: true, maximumAge: 30000, timeout: 60000 },
   );
 }
 export function stopWatch() { if (watchId != null) navigator.geolocation.clearWatch(watchId); watchId = null; inside = null; }

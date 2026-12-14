@@ -6,7 +6,7 @@ import { ctLongDate, ctHM, ctYMD, fmtTimeZ } from "../tz";
 import ChicagoClock from "../components/ChicagoClock";
 import Handoffs from "../components/Handoffs";
 import PushAlerts from "../components/PushAlerts";
-import { getFix, lastFix, message, onGeo, startWatch, stopWatch, where } from "../geo";
+import { askFromTap, getFix, lastFix, message, onGeo, onPermChange, permState, startWatch, stopWatch, where } from "../geo";
 import { isIOS, smsGroupLink, smsLink } from "../sms";
 import { departText } from "../clockout";
 import Schedule from "../components/Schedule";
@@ -62,6 +62,8 @@ function LockedHome() {
     </div>
   );
 }
+
+const DENIED = { denied: true, text: "Your phone answered that location is blocked for this site (the phone's own message: User denied Geolocation). The app does not block it. On iPhone, open Settings, tap Privacy & Security, tap Location Services, make sure it is On, then tap Safari Websites and pick While Using the App. Then open Settings, tap Apps (or scroll down), tap Safari, tap Location, and pick Ask or Allow. Come back here and tap Try again, then tap Allow if the phone asks." };
 
 function UnlockedHome({ go }: { go: (p: string) => void }) {
   const s = useStore();
@@ -128,8 +130,19 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
     if (inn) { ack(inn.id + ":in"); setPending({ kind: "arrive", who: me, at: inn.in_at, auto: true, sched: true }); }
   }, [mine.clock, me]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (s.local.geoAuto) startWatch(); else stopWatch();
-    return onGeo((e) => {
+    // Start watching on its own only when the phone already allows location. If the phone would need to ask,
+    // wait for a tap (iPhone, especially the Home Screen app, can refuse a request that does not come from a tap).
+    let live = true;
+    const PROMPT = { denied: false, text: "Tap Allow location below, then tap Allow when your phone asks." };
+    const apply = (st: string) => {
+      if (!live || !s.local.geoAuto) return;
+      if (st === "granted" || st === "unknown") { setGeoErr(null); startWatch(); }
+      else if (st === "prompt") setGeoErr((g) => g || PROMPT);
+      else if (st === "denied") setGeoErr(DENIED);
+    };
+    if (s.local.geoAuto) permState().then(apply); else stopWatch();
+    const offPerm = onPermChange(apply);
+    const offGeo = onGeo((e) => {
       if (e.kind === "arrive" || e.kind === "depart") {
         const at = new Date().toISOString();
         setPending({ kind: e.kind, who: meRef.current, at, auto: true });
@@ -137,10 +150,11 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
         window.location.href = linkFor(textFor(e.kind, meRef.current, at));
       }
       if (e.kind === "fix") setGeoErr(null);
-      if (e.kind === "error") setGeoErr(e.code === 1
-        ? { denied: true, text: "Location is blocked on this phone, so arrival tracking can't work yet. On iPhone, open Settings, tap Privacy & Security, tap Location Services, make sure it is On, then tap Safari Websites and pick While Using the App. Then open Settings, tap Apps (or scroll down), tap Safari, tap Location, and pick Ask or Allow. Come back here and tap Try again, then tap Allow if the phone asks." }
-        : { denied: false, text: "Couldn't get your location just now (" + (e.msg || "no signal") + "). Tap Try again." });
+      if (e.kind === "error") setGeoErr(e.code === 1 ? DENIED
+        : e.code === 3 ? { denied: false, text: "Finding your location took too long (" + (e.msg || "timed out") + "). Location is not blocked. Tap Try again." }
+        : { denied: false, text: "Your phone couldn't find your location right now (" + (e.msg || "no GPS or Wi-Fi signal") + "). Location is not blocked. Tap Try again." });
     });
+    return () => { live = false; offPerm(); offGeo(); };
   }, [s.local.geoAuto, smsTo]);
 
   function clock(kind: "arrive" | "depart") {
@@ -224,7 +238,7 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
       {geoErr && s.local.geoAuto && (
         <div className="error" role="alert">
           <p>Location: {geoErr.text}</p>
-          <button className="btn secondary" onClick={() => { setGeoErr(null); stopWatch(); startWatch(); getFix(12000); }}>Try again</button>
+          <button className="btn secondary" onClick={() => { setGeoErr(null); askFromTap(); }}>{geoErr.text === "Tap Allow location below, then tap Allow when your phone asks." ? "Allow location" : "Try again"}</button>
         </div>
       )}
       {srv.me.role === "admin" && <DashUpdated at={s.syncedAt} />}
@@ -339,7 +353,7 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
         <p className="muted">Clock in and clock out are the record. Turn on arrival tracking and the app watches for you reaching or leaving Aunt Jodi's home while it is open and unlocked, then clocks you in or out and opens a text to Jodi.</p>
         <HomeAddress />
         <label className="toggle">
-          <input type="checkbox" checked={s.local.geoAuto} onChange={(e) => { setLocal((l) => ({ ...l, geoAuto: e.target.checked })); if (e.target.checked) getFix(); }} />
+          <input type="checkbox" checked={s.local.geoAuto} onChange={(e) => { setLocal((l) => ({ ...l, geoAuto: e.target.checked })); if (e.target.checked) askFromTap(); }} />
           <span /> Watch for arrival and departure
         </label>
         <div className="geo-row">
