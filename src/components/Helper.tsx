@@ -318,7 +318,7 @@ export default function Helper({ page }: { page: string }) {
   // Idle life every few seconds, so it never sits still.
   useEffect(() => {
     if (reduced) return;
-    const IDLES = ["look", "brows", "tap", "look", "brows", "look"];
+    const IDLES = ["look", "brows", "tap", "scribble", "look", "brows", "scribble"];
     const ts: number[] = [];
     let alive = true;
     const loop = () => {
@@ -461,6 +461,7 @@ function Buddy({ expr = "happy", talking = false, idle = "", look = null }: { ex
       {(expr === "cheer" || expr === "wave") && <g className="pen-sparkles">
         <path d={star(-6, 10, 7)} fill={GOLD} /><path d={star(86, 0, 6)} fill={CLAY} /><path d={star(-8, 48, 5)} fill={CLAY} /><path d={star(88, 52, 7)} fill={GOLD} />
       </g>}
+      {idle === "scribble" && <g className="pen-scribble"><path d="M52 113 q4 -7 8 0 t8 0 t8 0 t7 -1" stroke={CLAY} strokeWidth="2.4" fill="none" strokeLinecap="round" /><path d={star(89, 106, 4.5)} fill={GOLD} /></g>}
       <g className="pen-root">
         <g className="pen-tilt">
           <path d="M14 80 L66 80 L49 97 L31 97 Z" fill="#E9C9A6" stroke="#8A5A3C" strokeWidth="2.4" strokeLinejoin="round" />
