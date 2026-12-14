@@ -55,9 +55,9 @@
 /* ---- Pen buddy: lively, expressive, CSS only ---- */
 .buddy-svg { overflow: visible; transition: transform .25s ease; transform-origin: 100% 100%; }
 .buddy-svg { width: 108px; height: 132px; }
-.helper.mini .helper-buddy .buddy-svg { width: 78px; height: 95px; }
-.helper.in-sheet .helper-buddy .buddy-svg { width: 56px; height: 68px; }
-.helper.scrolling .helper-buddy .buddy-svg { transform: scale(.72); }
+/* Scribe is always the same full size. When it would cover a button, it slides toward the screen edge instead of shrinking. */
+.helper-buddy { transition: transform .3s ease; }
+.helper.dodge .helper-buddy { transform: translateX(62px); }
 .helper-face .buddy-svg { width: 40px; height: 49px; }
 body:has(.helper) .app, body:has(.helper-chat) .app { padding-bottom: calc(env(safe-area-inset-bottom) + 240px); }
 .pen-root { transform-origin: 40px 107px; animation: pen-bounce 2.4s ease-in-out infinite; }
