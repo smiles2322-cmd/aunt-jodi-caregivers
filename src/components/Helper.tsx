@@ -188,6 +188,7 @@ export default function Helper({ page }: { page: string }) {
   const [chat, setChat] = useState(false);
   const [chatMood, setChatMood] = useState<Mood>("happy");
   const [idx, setIdx] = useState(0);
+  const [peek, setPeek] = useState(false);
   const [wave, setWave] = useState(0);
   const known = useRef<Set<string> | null>(null);
   const lastKey = useRef("");
@@ -270,7 +271,7 @@ export default function Helper({ page }: { page: string }) {
   useEffect(() => {
     if (lastKey.current === pageKey) return;
     lastKey.current = pageKey;
-    bumpRot(pageKey); bumpSay(); setSay(getSay()); setRot(getRot(pageKey)); setIdx(0); setWave((w) => w + 1);
+    bumpRot(pageKey); bumpSay(); setSay(getSay()); setRot(getRot(pageKey)); setIdx(0); setPeek(false); setWave((w) => w + 1);
   }, [pageKey]);
 
   // Come back on its own when something new needs attention.
@@ -284,13 +285,15 @@ export default function Helper({ page }: { page: string }) {
 
   const tip = tips[Math.min(idx, tips.length - 1)];
   const alerts = tips.filter((t) => t.mood === "alert").length;
-  const showBubble = !tucked && !chat;
+  // Never cover the unlock card (names, PIN pad and Unlock button): stay small there until the buddy is tapped.
+  const lockCard = (!srv && page === "home") || !!document.querySelector(".unlock");
+  const showBubble = !tucked && !chat && (!lockCard || peek);
   const mood: Mood = chat ? chatMood : !showBubble ? (alerts ? "alert" : "happy") : tip.mood;
   const next = () => { setIdx((i) => (i + 1) % tips.length); if (!tip.sit) bumpRot(pageKey); setWave((w) => w + 1); };
-  const tuck = () => { setTucked(true); ls.set(TUCK, "1"); };
+  const tuck = () => { setTucked(true); setPeek(false); ls.set(TUCK, "1"); };
   const openChat = () => { setChatMood("happy"); setChat(true); setWave((w) => w + 1); };
   const closeChat = () => { setChat(false); bumpRot(pageKey); bumpSay(); setSay(getSay()); setRot(getRot(pageKey)); setIdx(0); };
-  const show = () => { bumpRot(pageKey); bumpSay(); setSay(getSay()); setRot(getRot(pageKey)); setTucked(false); ls.set(TUCK, "0"); setIdx(0); setWave((w) => w + 1); };
+  const show = () => { bumpRot(pageKey); bumpSay(); setSay(getSay()); setRot(getRot(pageKey)); setTucked(false); setPeek(true); ls.set(TUCK, "0"); setIdx(0); setWave((w) => w + 1); };
 
   if (chat) return <HelperChat page={page} say={say} onClose={closeChat} onMood={setChatMood} face={<span className={"helper-face mood-" + mood} key={"f" + wave + mood}><Buddy mood={mood} /></span>} />;
   if (typing) return null; // never cover a text box or the keyboard
