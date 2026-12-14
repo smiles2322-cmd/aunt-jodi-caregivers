@@ -319,7 +319,7 @@ export default function Helper({ page }: { page: string }) {
   );
 }
 
-/** Original character: a little clipboard buddy drawn in SVG. */
+/** Original character: a little pen buddy drawn in SVG. */
 function Buddy({ mood }: { mood: Mood }) {
   const mouth = mood === "alert" ? <ellipse cx="40" cy="55" rx="4" ry="4.6" fill="#3A271D" />
     : mood === "thinking" ? <path d="M34 56 q6 -3 12 0" stroke="#3A271D" strokeWidth="2.6" fill="none" strokeLinecap="round" />
@@ -333,12 +333,15 @@ function Buddy({ mood }: { mood: Mood }) {
       <g className="buddy-body">
         <g className="buddy-arm-l"><path d="M12 50 q-8 6 -6 14" stroke="#5C4033" strokeWidth="4" fill="none" strokeLinecap="round" /></g>
         <g className="buddy-arm-r"><path d="M68 48 q9 -6 8 -16" stroke="#5C4033" strokeWidth="4" fill="none" strokeLinecap="round" /><circle cx="76" cy="31" r="3.6" fill="#F4E1D3" stroke="#5C4033" strokeWidth="2" /></g>
-        <path d="M30 84 v6 M50 84 v6" stroke="#5C4033" strokeWidth="4" strokeLinecap="round" />
-        <rect x="10" y="12" width="60" height="74" rx="11" fill="#8A5A3C" />
-        <rect x="15" y="20" width="50" height="61" rx="7" fill="#FFFCF7" />
-        <path d="M22 68 h36 M22 74 h24" stroke="#E6DACB" strokeWidth="2.4" strokeLinecap="round" />
-        <rect x="27" y="6" width="26" height="12" rx="5" fill="#B5653F" />
-        <circle cx="40" cy="11" r="2.4" fill="#F6F0E7" />
+        <path d="M14 68 L66 68 L49 83 L31 83 Z" fill="#E9C9A6" stroke="#8A5A3C" strokeWidth="2.4" strokeLinejoin="round" />
+        <path d="M31 83 L49 83 L40 92 Z" fill="#3A271D" />
+        <rect x="14" y="20" width="52" height="50" rx="5" fill="#FFFCF7" stroke="#8A5A3C" strokeWidth="2.4" />
+        <rect x="15.2" y="60" width="49.6" height="8.8" fill="#EFE5D7" />
+        <path d="M15.2 60 h49.6" stroke="#E6DACB" strokeWidth="1.6" />
+        <rect x="13" y="4" width="54" height="20" rx="9" fill="#B5653F" />
+        <rect x="13" y="19" width="54" height="5" rx="1.5" fill="#96502F" />
+        <rect x="15" y="1" width="6" height="32" rx="3" fill="#5C4033" />
+        <circle cx="18" cy="31" r="2.6" fill="#5C4033" />
         <path d={browL} stroke="#3A271D" strokeWidth="2.4" fill="none" strokeLinecap="round" />
         <path d={browR} stroke="#3A271D" strokeWidth="2.4" fill="none" strokeLinecap="round" />
         <g className="buddy-eyes">
