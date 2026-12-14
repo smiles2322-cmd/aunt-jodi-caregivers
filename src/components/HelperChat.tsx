@@ -21,7 +21,8 @@ export function AppHelpContact() {
     </div>
   );
 }
-const APP_PROBLEM = /(tammy|tammys|bug|bugs|problem|problems|broken|issue|issues|glitch|error|crash|crashing|help|e-?mail|contact)|not working|doesn'?t work|isn'?t working|won'?t work|stopped working/i;
+const APP_PROBLEM = /\b(tammy|tammys|bug|bugs|problem|problems|broken|issue|issues|glitch|error|crash|crashing|e-?mails?|contact)\b|not working|doesn'?t work|isn'?t working|won'?t work|stopped working/i;
+const HELP = /\bhelp\b/i;
 
 export function navTo(l: Link) {
   try { if (l.sub) sessionStorage.setItem(l.tab === "care" ? "ajc-care-view" : "ajc-forum-view", l.sub); } catch { /* */ }
@@ -102,6 +103,11 @@ export default function HelperChat({ page, say, onClose, onMood, face }: { page:
     const seen = new Set<string>(); const top: Doc[] = [];
     for (const h of hits) { if (seen.has(h.doc.title)) continue; seen.add(h.doc.title); top.push(h.doc); if (top.length === 3) break; }
     if (APP_PROBLEM.test(t)) {
+      // A problem with the app: show only the contact card, no search results.
+      setMsgs((m) => [...m, { from: "me", text: t }, { from: "bot", text: "Something not working in the app? Tammy can help. Call, text or email her here.", contact: true }]);
+      onMood("happy"); setQ(""); return;
+    }
+    if (HELP.test(t)) {
       setMsgs((m) => [...m, { from: "me", text: t }, { from: "bot", text: "Something not working in the app? Tammy can help. Call, text or email her here.", contact: true, best: top[0], related: top.slice(1, 3) }]);
       onMood("happy"); setQ(""); return;
     }
