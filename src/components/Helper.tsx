@@ -153,16 +153,30 @@ function useWatch() {
 const synth = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined" ? window.speechSynthesis : null;
 let primed = false;
 let voicePick: SpeechSynthesisVoice | null | undefined;
-const FRIENDLY = /samantha|google us english|aria|jenny|ava|allison|susan|zira|karen|serena/i;
+// Pick the most natural free voice this phone or computer already has.
+const NOVELTY = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy|grandma|grandpa|rocko|shelley|sandy|reed|eddy|flo/i;
+const NICE = /samantha|ava|allison|zoe|nicky|evan|tom|susan|google us english|aria|jenny|guy|michelle|libby|sonia|emma|ana\b/i;
+function voiceScore(v: SpeechSynthesisVoice) {
+  const id = v.name + " " + v.voiceURI;
+  if (NOVELTY.test(v.name)) return -100;
+  let sc = 0;
+  if (/^en[-_]US/i.test(v.lang)) sc += 30; else if (/^en/i.test(v.lang)) sc += 10; else return -50;
+  if (/natural|neural/i.test(id)) sc += 40;
+  if (/premium/i.test(id)) sc += 35;
+  if (/enhanced/i.test(id)) sc += 30;
+  if (/online|network/i.test(id)) sc += 15;
+  if (NICE.test(v.name)) sc += 20;
+  if (/compact|eloquence/i.test(id)) sc -= 20;
+  return sc;
+}
 function pickVoice() {
   if (!synth) return null;
   if (voicePick !== undefined) return voicePick;
   let vs: SpeechSynthesisVoice[] = [];
   try { vs = synth.getVoices() || []; } catch { /* */ }
   if (!vs.length) return null; // voices not loaded yet; try again next time
-  const us = vs.filter((v) => /^en[-_]US/i.test(v.lang));
-  const en = vs.filter((v) => /^en/i.test(v.lang));
-  voicePick = us.find((v) => FRIENDLY.test(v.name)) || us.find((v) => v.localService) || us[0] || en.find((v) => FRIENDLY.test(v.name)) || en[0] || null;
+  const best = vs.map((v) => ({ v, sc: voiceScore(v) })).filter((x) => x.sc > 0).sort((a, b) => b.sc - a.sc)[0];
+  voicePick = best ? best.v : null;
   return voicePick;
 }
 if (synth) { try { synth.addEventListener?.("voiceschanged", () => { voicePick = undefined; }); } catch { /* */ } }
@@ -414,7 +428,7 @@ export default function Helper({ page }: { page: string }) {
       const u = new SpeechSynthesisUtterance(words);
       const v = pickVoice();
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-US";
-      u.pitch = 1.2; u.rate = 1;
+      u.pitch = 1.05; u.rate = 1;
       const mine = () => utter.current === u;
       u.onstart = () => { if (mine()) setVoice("playing"); };
       u.onboundary = () => { if (mine()) setVoice("playing"); };
