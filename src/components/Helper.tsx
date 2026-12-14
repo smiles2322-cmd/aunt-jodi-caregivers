@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useStore } from "../store";
 import { useMeds, dueItems, MED_LABEL, dueText } from "../meds";
 import { getDraft } from "../draft";
@@ -293,6 +293,77 @@ export default function Helper({ page }: { page: string }) {
   // Never sit on top of a button, link or text box: stay small while one is under the tip bubble, and pop back up when it's clear.
   const showBubble = !tucked && !chat && (peek || (!lockCard && !blocked));
   const mood: Mood = chat ? chatMood : !showBubble ? (alerts ? "alert" : "happy") : tip.mood;
+
+  // ---- expressions: talking, reactions, idle life, eyes that follow taps and scrolling ----
+  const buddyRef = useRef<HTMLButtonElement>(null);
+  const [look, setLook] = useState<{ x: number; y: number } | null>(null);
+  const [scrolling, setScrolling] = useState(false);
+  const [talking, setTalking] = useState(false);
+  const [react, setReact] = useState("");
+  const [idle, setIdle] = useState("");
+  const [chatThink, setChatThink] = useState(false);
+  const prevShow = useRef(false);
+  const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  useEffect(() => {
+    let t1 = 0, t2 = 0, raf = 0, lastY = scrollY;
+    const center = () => (buddyRef.current || document.querySelector(".helper-face"))?.getBoundingClientRect();
+    const down = (e: PointerEvent) => {
+      const b = center(); if (!b) return;
+      const dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height * 0.4), d = Math.hypot(dx, dy) || 1;
+      setLook({ x: (dx / d) * 2.8, y: (dy / d) * 2.6 }); clearTimeout(t1); t1 = window.setTimeout(() => setLook(null), 1500);
+    };
+    const sc = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0; const y = scrollY; if (y === lastY) return;
+        setLook({ x: 0, y: y > lastY ? 2.6 : -2.6 }); lastY = y; setScrolling(true);
+        clearTimeout(t1); clearTimeout(t2);
+        t1 = window.setTimeout(() => setLook(null), 900); t2 = window.setTimeout(() => setScrolling(false), 700);
+      });
+    };
+    const typed = (e: Event) => { if ((e.target as Element)?.closest?.(".helper-chat")) { setChatThink(true); clearTimeout(t2); t2 = window.setTimeout(() => setChatThink(false), 1200); } };
+    addEventListener("pointerdown", down, { passive: true }); addEventListener("scroll", sc, { passive: true }); document.addEventListener("input", typed);
+    return () => { clearTimeout(t1); clearTimeout(t2); cancelAnimationFrame(raf); removeEventListener("pointerdown", down); removeEventListener("scroll", sc); document.removeEventListener("input", typed); };
+  }, []);
+  // Idle life every few seconds, so it never sits still.
+  useEffect(() => {
+    if (reduced) return;
+    const IDLES = ["look", "stretch", "twirl", "yawn", "tap", "scribble", "shimmy", "look", "scribble"];
+    const ts: number[] = [];
+    let alive = true;
+    const loop = () => {
+      ts.push(window.setTimeout(() => {
+        if (!alive) return;
+        const p = IDLES[Math.floor(Math.random() * IDLES.length)];
+        setIdle(p);
+        if (p === "look") { setLook({ x: -2.8, y: -0.6 }); ts.push(window.setTimeout(() => setLook({ x: 2.8, y: -0.6 }), 650), window.setTimeout(() => setLook(null), 1400)); }
+        ts.push(window.setTimeout(() => setIdle(""), 1750));
+        loop();
+      }, 3200 + Math.random() * 2800));
+    };
+    loop();
+    return () => { alive = false; ts.forEach(clearTimeout); };
+  }, [reduced]);
+  // Excited wave when it appears; a talking mouth while a new tip comes in.
+  useEffect(() => {
+    if (showBubble && !prevShow.current) { setReact("wave"); const t = setTimeout(() => setReact(""), 1700); prevShow.current = true; return () => clearTimeout(t); }
+    prevShow.current = showBubble;
+  }, [showBubble]);
+  useEffect(() => {
+    if (!showBubble) { setTalking(false); return; }
+    setTalking(true);
+    const t = setTimeout(() => setTalking(false), Math.min(2600, 700 + tip.text.length * 20));
+    return () => clearTimeout(t);
+  }, [tip.id, wave, showBubble]); // eslint-disable-line react-hooks/exhaustive-deps
+  const chatMoodIn = (m: Mood) => { setChatThink(true); setTimeout(() => { setChatThink(false); setChatMood(m); }, 1100); };
+  const worriedTip = (t: Tip) => t.id.startsWith("med-now") || t.id === "clockin";
+  const cheerTip = (t: Tip) => /Wonderful work|Great job/.test(t.text);
+  let expr: Expr = chat ? (chatThink ? "thinking" : chatMood)
+    : !showBubble ? (tips.some((t) => t.sit && worriedTip(t)) ? "worried" : alerts ? "alert" : "happy")
+    : cheerTip(tip) ? "cheer" : worriedTip(tip) ? "worried" : tip.mood;
+  if (react === "wave" && (expr === "happy" || expr === "thinking")) expr = "wave";
+  const idleOn = !talking && !react && (expr === "happy" || expr === "thinking" || expr === "alert") ? idle : "";
+  const eyes = look || (showBubble && !chat && expr !== "thinking" && expr !== "worried" ? { x: -1.6, y: -1.9 } : null);
   const next = () => { setIdx((i) => (i + 1) % tips.length); if (!tip.sit) bumpRot(pageKey); setWave((w) => w + 1); };
   const tuck = () => { setTucked(true); setPeek(false); ls.set(TUCK, "1"); };
   const openChat = () => { setChatMood("happy"); setChat(true); setWave((w) => w + 1); };
@@ -324,10 +395,10 @@ export default function Helper({ page }: { page: string }) {
     return () => { cancelAnimationFrame(raf); removeEventListener("scroll", onScroll); removeEventListener("resize", later); };
   });
 
-  if (chat) return <HelperChat page={page} say={say} onClose={closeChat} onMood={setChatMood} face={<span className={"helper-face mood-" + mood} key={"f" + wave + mood}><Buddy mood={mood} /></span>} />;
+  if (chat) return <HelperChat page={page} say={say} onClose={closeChat} onMood={chatMoodIn} face={<span className={"helper-face mood-" + mood} key={"f" + wave + mood}><Buddy expr={expr} idle={idleOn} look={look} /></span>} />;
   if (typing) return null; // never cover a text box or the keyboard
   return (
-    <div className={"helper " + (showBubble ? "open" : "tucked mini") + (inSheet ? " mini in-sheet" : "") + " mood-" + mood} role="complementary" aria-label="Helper">
+    <div className={"helper " + (showBubble ? "open" : "tucked mini") + (inSheet ? " mini in-sheet" : "") + " mood-" + mood + (scrolling ? " scrolling" : "")} role="complementary" aria-label="Helper">
       {showBubble && (
         <div className="helper-bubble" ref={bubbleRef} key={tip.id + wave} aria-live="polite">
           <p className="helper-who">Helper{tips.length > 1 ? " · tip " + (Math.min(idx, tips.length - 1) + 1) + " of " + tips.length : ""}</p>
@@ -340,51 +411,90 @@ export default function Helper({ page }: { page: string }) {
           </div>
         </div>
       )}
-      <button className="helper-buddy" key={"b" + wave} onClick={showBubble ? openChat : show} aria-label={showBubble ? "Ask the helper a question" : "Open the helper" + (alerts ? ", " + alerts + " thing" + (alerts === 1 ? "" : "s") + " need attention" : "")}>
-        <Buddy mood={mood} />
+      <button className="helper-buddy" ref={buddyRef} key={"b" + wave} onClick={showBubble ? openChat : show} aria-label={showBubble ? "Ask the helper a question" : "Open the helper" + (alerts ? ", " + alerts + " thing" + (alerts === 1 ? "" : "s") + " need attention" : "")}>
+        <Buddy expr={expr} talking={talking} idle={idleOn} look={eyes} />
         {!showBubble && alerts > 0 && <span className="helper-badge">{alerts}</span>}
       </button>
     </div>
   );
 }
 
-/** Original character: a little pen buddy drawn in SVG. */
-function Buddy({ mood }: { mood: Mood }) {
-  const mouth = mood === "alert" ? <ellipse cx="40" cy="55" rx="4" ry="4.6" fill="#3A271D" />
-    : mood === "thinking" ? <path d="M34 56 q6 -3 12 0" stroke="#3A271D" strokeWidth="2.6" fill="none" strokeLinecap="round" />
-    : <path d="M32 52 q8 9 16 0" stroke="#3A271D" strokeWidth="2.8" fill="none" strokeLinecap="round" />;
-  const browL = mood === "alert" ? "M27 33 l8 -3" : mood === "thinking" ? "M27 35 l8 0" : "M27 35 q4 -3 8 0";
-  const browR = mood === "alert" ? "M45 30 l8 3" : mood === "thinking" ? "M45 32 l8 -2" : "M45 35 q4 -3 8 0";
-  const look = mood === "thinking" ? -2.5 : 0;
-  return (
-    <svg className="buddy-svg" viewBox="0 0 80 96" width="64" height="77" aria-hidden="true">
-      <ellipse className="buddy-shadow" cx="40" cy="92" rx="20" ry="3.5" fill="rgba(58,39,29,.18)" />
-      <g className="buddy-body">
-        <g className="buddy-arm-l"><path d="M12 50 q-8 6 -6 14" stroke="#5C4033" strokeWidth="4" fill="none" strokeLinecap="round" /></g>
-        <g className="buddy-arm-r"><path d="M68 48 q9 -6 8 -16" stroke="#5C4033" strokeWidth="4" fill="none" strokeLinecap="round" /><circle cx="76" cy="31" r="3.6" fill="#F4E1D3" stroke="#5C4033" strokeWidth="2" /></g>
-        <path d="M14 68 L66 68 L49 83 L31 83 Z" fill="#E9C9A6" stroke="#8A5A3C" strokeWidth="2.4" strokeLinejoin="round" />
-        <path d="M31 83 L49 83 L40 92 Z" fill="#3A271D" />
-        <rect x="14" y="20" width="52" height="50" rx="5" fill="#FFFCF7" stroke="#8A5A3C" strokeWidth="2.4" />
-        <rect x="15.2" y="60" width="49.6" height="8.8" fill="#EFE5D7" />
-        <path d="M15.2 60 h49.6" stroke="#E6DACB" strokeWidth="1.6" />
-        <rect x="13" y="4" width="54" height="20" rx="9" fill="#B5653F" />
-        <rect x="13" y="19" width="54" height="5" rx="1.5" fill="#96502F" />
-        <rect x="15" y="1" width="6" height="32" rx="3" fill="#5C4033" />
-        <circle cx="18" cy="31" r="2.6" fill="#5C4033" />
-        <path d={browL} stroke="#3A271D" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-        <path d={browR} stroke="#3A271D" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-        <g className="buddy-eyes">
-          <ellipse cx={31 + look / 2} cy={42 + look} rx="4" ry={mood === "alert" ? 5.4 : 4.6} fill="#3A271D" />
-          <ellipse cx={49 + look / 2} cy={42 + look} rx="4" ry={mood === "alert" ? 5.4 : 4.6} fill="#3A271D" />
-          <circle cx={32.4 + look / 2} cy={40.4 + look} r="1.3" fill="#fff" />
-          <circle cx={50.4 + look / 2} cy={40.4 + look} r="1.3" fill="#fff" />
+/** Original character: a lively pen buddy drawn in SVG. Face, arms and body move with CSS only. */
+export type Expr = Mood | "worried" | "cheer" | "wave";
+type Look = { x: number; y: number } | null;
+const BROWS: Record<Expr, [string, string]> = {
+  happy: ["M19 30 Q27 24 37 28", "M43 28 Q53 24 61 30"],
+  wave: ["M19 27 Q27 19 37 24", "M43 24 Q53 19 61 27"],
+  cheer: ["M19 27 Q27 19 37 24", "M43 24 Q53 19 61 27"],
+  alert: ["M19 25 L37 32", "M43 32 L61 25"],
+  worried: ["M19 32 Q28 30 37 24", "M43 24 Q52 30 61 32"],
+  thinking: ["M19 31 L37 30", "M43 26 Q53 18 61 25"],
+};
+const star = (x: number, y: number, r: number) => "M" + x + " " + (y - r) + " Q" + x + " " + y + " " + (x + r) + " " + y + " Q" + x + " " + y + " " + x + " " + (y + r) + " Q" + x + " " + y + " " + (x - r) + " " + y + " Q" + x + " " + y + " " + x + " " + (y - r) + " Z";
+const INK = "#3A271D", LID = "#F3DCC4", TONGUE = "#E58F7A", GOLD = "#E0A458", CLAY = "#B5653F";
+
+function Buddy({ expr = "happy", talking = false, idle = "", look = null }: { expr?: Expr; talking?: boolean; idle?: string; look?: Look }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const def: Look = expr === "thinking" ? { x: -2.2, y: -3.2 } : null;
+  const lx = (look || def)?.x ?? 0, ly = (look || def)?.y ?? 0;
+  const yawn = idle === "yawn";
+  const wide = expr === "alert" || expr === "worried";
+  const pr = wide ? 3.4 : 5;
+  const [bl, br] = BROWS[expr];
+  const mouth = yawn ? <ellipse cx="40" cy="65" rx="7" ry="8" fill={INK} />
+    : talking ? <g className="pen-talk"><ellipse cx="40" cy="64" rx="6.4" ry="5.8" fill={INK} /><ellipse cx="40" cy="67.5" rx="3.6" ry="1.8" fill={TONGUE} /></g>
+    : expr === "alert" ? <g><ellipse cx="40" cy="64.5" rx="5.2" ry="6.2" fill={INK} /><ellipse cx="40" cy="68" rx="3" ry="1.5" fill={TONGUE} /></g>
+    : expr === "worried" ? <path className="pen-wobble" d="M27 66 q3.25 -3.6 6.5 0 t6.5 0 t6.5 0 t6.5 0" stroke={INK} strokeWidth="2.6" fill="none" strokeLinecap="round" />
+    : expr === "thinking" ? <path d="M32 66 q7 3 13 -2.6" stroke={INK} strokeWidth="2.8" fill="none" strokeLinecap="round" />
+    : <g><path d="M27 60 Q40 77 53 60 Q40 64 27 60 Z" fill={INK} /><ellipse cx="40" cy="66.6" rx="5.2" ry="2.2" fill={TONGUE} /></g>;
+  const eye = (cx: number, side: string) => (
+    <g className={"pen-eye pen-eye-" + side}>
+      <clipPath id={uid + side}><ellipse cx={cx} cy="44" rx="9.5" ry="11" /></clipPath>
+      <ellipse cx={cx} cy="44" rx="9.5" ry="11" fill="#fff" />
+      <g clipPath={"url(#" + uid + side + ")"}>
+        <g className="pen-look" style={{ transform: "translate(" + lx + "px, " + ly + "px)" }}>
+          <g className="pen-dart"><circle cx={cx} cy="45" r={pr} fill={INK} /><circle cx={cx - 1.8} cy="42.6" r="1.8" fill="#fff" /></g>
         </g>
-        <ellipse cx="24" cy="51" rx="4" ry="2.6" fill="#F0B9A0" opacity=".8" />
-        <ellipse cx="56" cy="51" rx="4" ry="2.6" fill="#F0B9A0" opacity=".8" />
-        {mouth}
+        <rect className="pen-lid" x={cx - 10.5} y="32.8" width="21" height="22.4" fill={LID} />
+        <rect className="pen-lid-low" x={cx - 10.5} y="32.8" width="21" height="22.4" fill={LID} />
       </g>
-      {mood === "alert" && <g className="buddy-mark"><rect x="72" y="2" width="5" height="12" rx="2.5" fill="#B5653F" /><circle cx="74.5" cy="18" r="2.6" fill="#B5653F" /></g>}
-      {mood === "thinking" && <g className="buddy-dots" fill="#B5653F"><circle cx="66" cy="8" r="2.2" /><circle cx="72" cy="4" r="2.8" /><circle cx="78" cy="2" r="1.6" /></g>}
+      <ellipse cx={cx} cy="44" rx="9.5" ry="11" fill="none" stroke={INK} strokeWidth="2" />
+    </g>
+  );
+  return (
+    <svg className={"buddy-svg pen expr-" + expr + (talking ? " talking" : "") + (idle ? " idle-" + idle : "")} viewBox="-14 -16 108 132" width="90" height="110" aria-hidden="true">
+      <ellipse className="pen-shadow" cx="40" cy="111" rx="20" ry="3.5" fill="rgba(58,39,29,.2)" />
+      {(expr === "cheer" || expr === "wave") && <g className="pen-sparkles">
+        <path d={star(-6, 10, 7)} fill={GOLD} /><path d={star(86, 0, 6)} fill={CLAY} /><path d={star(-8, 48, 5)} fill={CLAY} /><path d={star(88, 52, 7)} fill={GOLD} />
+      </g>}
+      {idle === "scribble" && <g className="pen-scribble"><path d="M52 113 q4 -7 8 0 t8 0 t8 0 t7 -1" stroke={CLAY} strokeWidth="2.4" fill="none" strokeLinecap="round" /><path d={star(89, 106, 4.5)} fill={GOLD} /></g>}
+      <g className="pen-root">
+        <g className="pen-tilt">
+          <path d="M14 80 L66 80 L49 97 L31 97 Z" fill="#E9C9A6" stroke="#8A5A3C" strokeWidth="2.4" strokeLinejoin="round" />
+          <path d="M31 97 L49 97 L40 107 Z" fill={INK} />
+          <rect x="14" y="18" width="52" height="64" rx="5" fill="#FFFCF7" stroke="#8A5A3C" strokeWidth="2.4" />
+          <rect x="15.2" y="74" width="49.6" height="6.6" fill="#EFE5D7" />
+          <rect x="13" y="2" width="54" height="20" rx="9" fill={CLAY} />
+          <rect x="13" y="17" width="54" height="5" rx="1.5" fill="#96502F" />
+          <rect x="15" y="-1" width="6" height="31" rx="3" fill="#5C4033" />
+          <circle cx="18" cy="29" r="2.6" fill="#5C4033" />
+          <g className="pen-face">
+            <g className="pen-brows">
+              <path d={bl} stroke={INK} strokeWidth="3.4" fill="none" strokeLinecap="round" />
+              <path d={br} stroke={INK} strokeWidth="3.4" fill="none" strokeLinecap="round" />
+            </g>
+            {eye(30, "l")}{eye(50, "r")}
+            <ellipse className="pen-cheek" cx="19" cy="60" rx="4.6" ry="2.8" fill="#F0B9A0" />
+            <ellipse className="pen-cheek" cx="61" cy="60" rx="4.6" ry="2.8" fill="#F0B9A0" />
+            <g className="pen-mouth">{mouth}</g>
+          </g>
+          <g className="pen-arm-l"><path d="M14 54 q-9 5 -8 15" stroke="#5C4033" strokeWidth="4.2" fill="none" strokeLinecap="round" /><circle cx="6" cy="69" r="3.8" fill="#F4E1D3" stroke="#5C4033" strokeWidth="2" /></g>
+          <g className="pen-arm-r"><path d="M66 52 q10 -6 9 -17" stroke="#5C4033" strokeWidth="4.2" fill="none" strokeLinecap="round" /><circle cx="75" cy="35" r="3.8" fill="#F4E1D3" stroke="#5C4033" strokeWidth="2" /></g>
+          {expr === "worried" && <path className="pen-sweat" d="M72 4 q-7.5 11.5 0 15 q7.5 -3.5 0 -15 Z" fill="#BFE0F5" stroke="#6F9CC0" strokeWidth="1.4" />}
+          {expr === "alert" && <g className="pen-mark"><rect x="80" y="-8" width="5.5" height="14" rx="2.75" fill={CLAY} /><circle cx="82.75" cy="11" r="2.9" fill={CLAY} /></g>}
+          {expr === "thinking" && <g className="pen-dots" fill={CLAY}><circle cx="72" cy="6" r="2.2" /><circle cx="79" cy="-1" r="3" /><circle cx="87" cy="-9" r="4" /></g>}
+        </g>
+      </g>
     </svg>
   );
 }
