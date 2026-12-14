@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { QUICK_ACTIONS } from "../data";
 import { useStore, act, api, lock, setLocal, fmtTime, fmtDay, errText, saveErrText, refresh, ApiError, autoLabel } from "../store";
-import { getDraft, putDraft, clearDraft, draftOwners } from "../draft";
+import { getDraft, putDraft, clearDraft, draftOwners, getWb, putWb, withWhiteboard } from "../draft";
 import { ctLongDate, ctHM, ctYMD, fmtTimeZ } from "../tz";
 import ChicagoClock from "../components/ChicagoClock";
 import Handoffs from "../components/Handoffs";
@@ -316,7 +316,13 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
           <button className="btn secondary" onClick={speak}><IMic /> Speak</button>
           <button className="btn primary save-notes" onClick={saveNotes} disabled={saving}>{saving ? "Saving…" : "Save"}</button>
         </div>
-        <WhiteboardPhoto onText={(p) => { setSaved(false); setDraft((d) => (d.trimEnd() ? d.trimEnd() + "\n\n" : "") + p); }} />
+        <WhiteboardPhoto onText={(p) => {
+          setSaved(false);
+          // A later photo in the same shift replaces this shift's earlier whiteboard paragraph instead of repeating it.
+          const shift = myOpen?.id || ""; const w = getWb(me);
+          setDraft((d) => withWhiteboard(d, shift && w && w.shift === shift ? w.text : null, p));
+          if (shift) putWb(me, shift, p);
+        }} />
         {saveErr && <div className="save-error" role="alert"><strong>Not saved.</strong> {saveErr} <button className="link" onClick={() => setSaveErr("")}>OK</button></div>}
         {ok && (
           <div className="save-ok" role="status">
@@ -380,3 +386,4 @@ function DashUpdated({ at }: { at: string | null }) {
   const label = at ? fmtTimeZ(at) : "waiting for the server";
   return <p className="dash-updated" data-dash-updated aria-live="polite">Updated {label}{live ? <span className="chip ok dash-live" data-dash-live>Live</span> : <span className="muted dash-live-off"> · refresh on focus and every 30 seconds</span>}</p>;
 }
+
