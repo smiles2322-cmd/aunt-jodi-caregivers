@@ -130,9 +130,9 @@ export default function HelperChat({ page, say, onClose, onMood, onSay, muted = 
 
   const style = kb > 60 ? { bottom: kb + 8, maxHeight: Math.max(220, vh - 16) } : undefined;
   return (
-    <div className="helper-chat" style={style} role="dialog" aria-label="Ask the helper">
+    <div className="helper-chat" style={style} role="dialog" aria-label="Ask Scribe">
       <div className="helper-chat-head">
-        <div className="helper-chat-title">{face}<p className="helper-who">Ask the helper</p></div>
+        <div className="helper-chat-title">{face}<p className="helper-who">Ask Scribe</p></div>
         <div className="helper-chat-tools">
           <button className="helper-btn" onClick={() => ask("Problem with the app")}>App problem?</button>
           {onMute && <button className="helper-btn" onClick={onMute} aria-pressed={muted}><SpeakerIcon muted={muted} />{muted ? "Unmute Scribe" : "Mute Scribe"}</button>}

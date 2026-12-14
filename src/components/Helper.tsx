@@ -489,10 +489,10 @@ export default function Helper({ page }: { page: string }) {
   if (chat) return <HelperChat page={page} say={say} onClose={closeChat} onMood={chatMoodIn} onSay={startTalk} muted={muted} onMute={toggleMute} face={<span className={"helper-face mood-" + mood} key={"f" + wave + mood}><Buddy expr={expr} talking={mouth} idle={idleOn} look={look} /></span>} />;
   if (typing) return null; // never cover a text box or the keyboard
   return (
-    <div className={"helper " + (showBubble ? "open" : "tucked mini") + (inSheet ? " mini in-sheet" : "") + " mood-" + mood + (scrolling ? " scrolling" : "")} role="complementary" aria-label="Helper">
+    <div className={"helper " + (showBubble ? "open" : "tucked mini") + (inSheet ? " mini in-sheet" : "") + " mood-" + mood + (scrolling ? " scrolling" : "")} role="complementary" aria-label="Scribe">
       {showBubble && (
         <div className="helper-bubble" ref={bubbleRef} key={tip.id + wave} aria-live="polite">
-          <p className="helper-who">Helper{tips.length > 1 ? " · tip " + (Math.min(idx, tips.length - 1) + 1) + " of " + tips.length : ""}</p>
+          <p className="helper-who">Scribe{tips.length > 1 ? " · tip " + (Math.min(idx, tips.length - 1) + 1) + " of " + tips.length : ""}</p>
           <p className="helper-text">{tip.text}</p>
           {contact && <AppHelpContact />}
           <div className="helper-actions">
@@ -501,11 +501,11 @@ export default function Helper({ page }: { page: string }) {
             <button className="helper-btn" onClick={openChat}>Ask me</button>
             <button className="helper-btn" onClick={() => { setContact((c) => !c); setPeek(true); }} aria-expanded={contact}>App problem?</button>
             <button className="helper-btn" onClick={toggleMute} aria-pressed={muted}><SpeakerIcon muted={muted} />{muted ? "Unmute Scribe" : "Mute Scribe"}</button>
-            <button className="helper-btn" onClick={tuck} aria-label="Tuck the helper away">Tuck away</button>
+            <button className="helper-btn" onClick={tuck} aria-label="Tuck Scribe away">Tuck away</button>
           </div>
         </div>
       )}
-      <button className="helper-buddy" ref={buddyRef} key={"b" + wave} onClick={showBubble ? openChat : show} aria-label={showBubble ? "Ask the helper a question" : "Open the helper" + (alerts ? ", " + alerts + " thing" + (alerts === 1 ? "" : "s") + " need attention" : "")}>
+      <button className="helper-buddy" ref={buddyRef} key={"b" + wave} onClick={showBubble ? openChat : show} aria-label={showBubble ? "Ask Scribe a question" : "Open Scribe" + (alerts ? ", " + alerts + " thing" + (alerts === 1 ? "" : "s") + " need attention" : "")}>
         <Buddy expr={expr} talking={mouth} idle={idleOn} look={eyes} />
         {!showBubble && alerts > 0 && <span className="helper-badge">{alerts}</span>}
       </button>
