@@ -14,8 +14,16 @@ Rules:
 - Write "paragraph" in warm, plain English, first person ("I"), past tense, 4 to 9 sentences, in time order. Cover times, meds, vitals, meals, events, mood, any request off, and any instructions for the next shift.
 - Write times like 2:00 PM. Write a medicine given at a time like "I gave Morphine at 2:00 PM."
 - Aunt Jodi uses the moisture wick system. She does not have a catheter. If the board says catheter or cath, write "moisture wick system" instead.
+- Never introduce yourself or say the caregiver's name ("My name is...", "This is...", "I'm Tammy and..."); start with the first thing that happened on the shift.
 - Do not give medical advice and do not add opinions. Do not use em dashes or en dashes anywhere.
 - Reply with one JSON object only, no markdown fence, shaped exactly like: {"paragraph":string,"unreadable":string|null}`;
+
+// Drop a leading self-introduction such as "My name is Tammy and " so the update starts with the shift.
+const INTRO = /^(?:[Hh][Ii],?\s*)?(?:[Mm][Yy] [Nn][Aa][Mm][Ee] [Ii][Ss]|[Tt][Hh][Ii][Ss] [Ii][Ss]|[Ii] [Aa][Mm]|[Ii]['\u2019][Mm])\s+[A-Z][a-z]+(?:,| and)\s+/;
+export function stripIntro(p) {
+  const rest = p.replace(INTRO, "");
+  return rest === p || !rest ? p : rest.charAt(0).toUpperCase() + rest.slice(1);
+}
 
 function noDash(s) { return String(s ?? "").replace(/\s*[\u2014\u2013]\s*/g, ", ").replace(/,\s*,/g, ","); }
 
@@ -56,7 +64,8 @@ export async function readWhiteboard(image, nowMs = Date.now()) {
   text = text.replace(/^\s*```(?:json)?/i, "").replace(/```\s*$/, "").trim();
   let raw; try { raw = JSON.parse(text); } catch { return { ok: false, error: "ai_unreadable" }; }
   const str = (v, n) => (typeof v === "string" && v.trim() ? noDash(v.trim()).slice(0, n) : null);
-  const paragraph = str(raw?.paragraph, 2500);
+  let paragraph = str(raw?.paragraph, 2500);
   if (!paragraph) return { ok: false, error: "ai_unreadable" };
+  paragraph = stripIntro(paragraph);
   return { ok: true, data: { paragraph, unreadable: str(raw?.unreadable, 300) } };
 }
