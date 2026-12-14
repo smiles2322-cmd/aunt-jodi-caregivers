@@ -594,7 +594,7 @@ const BROWS: Record<Expr, [string, string]> = {
   thinking: ["M19 31 L37 30", "M43 26 Q53 18 61 25"],
 };
 const star = (x: number, y: number, r: number) => "M" + x + " " + (y - r) + " Q" + x + " " + y + " " + (x + r) + " " + y + " Q" + x + " " + y + " " + x + " " + (y + r) + " Q" + x + " " + y + " " + (x - r) + " " + y + " Q" + x + " " + y + " " + x + " " + (y - r) + " Z";
-const INK = "#3A271D", LID = "#F3DCC4", TONGUE = "#E58F7A", GOLD = "#E0A458", CLAY = "#B5653F";
+const INK = "#3A271D", TONGUE = "#E58F7A", GOLD = "#E0A458", CLAY = "#B5653F";
 
 function Buddy({ expr = "happy", talking = false, idle = "", look = null }: { expr?: Expr; talking?: boolean; idle?: string; look?: Look }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -602,54 +602,97 @@ function Buddy({ expr = "happy", talking = false, idle = "", look = null }: { ex
   const lx = (look || def)?.x ?? 0, ly = (look || def)?.y ?? 0;
   const pr = 5;
   const [bl, br] = BROWS[expr];
-  const mouth = talking ? <g className="pen-talk"><ellipse cx="40" cy="64" rx="6.4" ry="5.8" fill={INK} /><ellipse cx="40" cy="67.5" rx="3.6" ry="1.8" fill={TONGUE} /></g>
-    : expr === "alert" ? <g><path d="M30 61 Q40 73 50 61 Q40 64.5 30 61 Z" fill={INK} /><ellipse cx="40" cy="66.4" rx="3.6" ry="1.6" fill={TONGUE} /></g>
+  const mouth = talking ? <g className="pen-talk"><ellipse cx="40" cy="64" rx="6.4" ry="5.8" fill={"url(#" + uid + "mouth)"} /><ellipse cx="40" cy="67.5" rx="3.6" ry="1.8" fill={TONGUE} /></g>
+    : expr === "alert" ? <g><path d="M30 61 Q40 73 50 61 Q40 64.5 30 61 Z" fill={"url(#" + uid + "mouth)"} /><ellipse cx="40" cy="66.4" rx="3.6" ry="1.6" fill={TONGUE} /></g>
     : expr === "gentle" ? <path d="M30.5 62.5 Q40 70.5 49.5 62.5" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" />
     : expr === "thinking" ? <path d="M32 66 q7 3 13 -2.6" stroke={INK} strokeWidth="2.8" fill="none" strokeLinecap="round" />
-    : <g><path d="M27 60 Q40 77 53 60 Q40 64 27 60 Z" fill={INK} /><ellipse cx="40" cy="66.6" rx="5.2" ry="2.2" fill={TONGUE} /></g>;
+    : <g><path d="M27 60 Q40 77 53 60 Q40 64 27 60 Z" fill={"url(#" + uid + "mouth)"} /><ellipse cx="40" cy="66.6" rx="5.2" ry="2.2" fill={TONGUE} /></g>;
+  const u = (n: string) => "url(#" + uid + n + ")";
   const eye = (cx: number, side: string) => (
     <g className={"pen-eye pen-eye-" + side}>
       <clipPath id={uid + side}><ellipse cx={cx} cy="44" rx="9.5" ry="11" /></clipPath>
-      <ellipse cx={cx} cy="44" rx="9.5" ry="11" fill="#fff" />
+      <ellipse cx={cx} cy="45.2" rx="10.6" ry="12" fill={u("sock")} />
+      <ellipse cx={cx} cy="44" rx="9.5" ry="11" fill={u("white")} />
       <g clipPath={"url(#" + uid + side + ")"}>
         <g className="pen-look" style={{ transform: "translate(" + lx + "px, " + ly + "px)" }}>
-          <circle cx={cx} cy="45" r={pr} fill={INK} /><circle cx={cx - 1.8} cy="42.6" r="1.8" fill="#fff" />
+          <circle cx={cx} cy="45" r={pr + 2.2} fill={u("iris")} />
+          <circle cx={cx} cy="45.3" r={pr - 1.2} fill="#1A100B" />
+          <ellipse cx={cx - 2.4} cy="42" rx="2.5" ry="2.3" fill="#fff" />
+          <circle cx={cx + 2.3} cy="47.6" r="1" fill="#fff" opacity=".85" />
         </g>
-        <rect className="pen-lid" x={cx - 10.5} y="32.8" width="21" height="22.4" fill={LID} />
-        <rect className="pen-lid-low" x={cx - 10.5} y="32.8" width="21" height="22.4" fill={LID} />
+        <ellipse cx={cx} cy="38" rx="9.5" ry="5" fill="rgba(58,39,29,.12)" />
+        <rect className="pen-lid" x={cx - 10.5} y="32.8" width="21" height="22.4" fill={u("lid")} />
+        <rect className="pen-lid-low" x={cx - 10.5} y="32.8" width="21" height="22.4" fill={u("lidlow")} />
       </g>
-      <ellipse cx={cx} cy="44" rx="9.5" ry="11" fill="none" stroke={INK} strokeWidth="2" />
+      <ellipse cx={cx} cy="44" rx="9.5" ry="11" fill="none" stroke={INK} strokeWidth="1" strokeOpacity=".4" />
     </g>
   );
+  const arm = (d: string, hx: number, hy: number) => <>
+    <path d={d} stroke="#4A3328" strokeWidth="4.6" fill="none" strokeLinecap="round" />
+    <path d={d} stroke="#9C7A66" strokeWidth="1.4" fill="none" strokeLinecap="round" opacity=".7" transform="translate(-.6 -.8)" />
+    <circle cx={hx} cy={hy} r="4.3" fill={u("hand")} />
+    <circle cx={hx - 1.3} cy={hy - 1.5} r="1.3" fill="#fff" opacity=".8" />
+  </>;
   return (
     <svg className={"buddy-svg pen expr-" + expr + (talking ? " talking" : "") + (idle ? " idle-" + idle : "")} viewBox="-14 -16 108 132" width="90" height="110" aria-hidden="true">
-      <ellipse className="pen-shadow" cx="40" cy="111" rx="20" ry="3.5" fill="rgba(58,39,29,.2)" />
+      <defs>
+        <radialGradient id={uid + "shadow"}><stop offset="0" stopColor="#3A271D" stopOpacity=".38" /><stop offset=".6" stopColor="#3A271D" stopOpacity=".16" /><stop offset="1" stopColor="#3A271D" stopOpacity="0" /></radialGradient>
+        <linearGradient id={uid + "body"} x1="0" x2="1" y1="0" y2="0"><stop offset="0" stopColor="#E3CFB8" /><stop offset=".18" stopColor="#FFF8EE" /><stop offset=".34" stopColor="#FFFFFF" /><stop offset=".7" stopColor="#FBEEDD" /><stop offset=".92" stopColor="#E2C8AA" /><stop offset="1" stopColor="#D2B492" /></linearGradient>
+        <linearGradient id={uid + "bodyao"} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#7A4A2E" stopOpacity=".22" /><stop offset=".12" stopColor="#7A4A2E" stopOpacity="0" /><stop offset=".82" stopColor="#7A4A2E" stopOpacity="0" /><stop offset="1" stopColor="#7A4A2E" stopOpacity=".2" /></linearGradient>
+        <linearGradient id={uid + "cap"} x1="0" x2="1" y1="0" y2="0"><stop offset="0" stopColor="#84401F" /><stop offset=".22" stopColor="#D9875A" /><stop offset=".4" stopColor="#E89A6C" /><stop offset=".72" stopColor="#BB643C" /><stop offset="1" stopColor="#7C3B1D" /></linearGradient>
+        <linearGradient id={uid + "capv"} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".28" /><stop offset=".45" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#4A2010" stopOpacity=".28" /></linearGradient>
+        <linearGradient id={uid + "band"} x1="0" x2="1" y1="0" y2="0"><stop offset="0" stopColor="#5E2C15" /><stop offset=".3" stopColor="#A9592F" /><stop offset=".7" stopColor="#8A4422" /><stop offset="1" stopColor="#552712" /></linearGradient>
+        <linearGradient id={uid + "clip"} x1="0" x2="1" y1="0" y2="0"><stop offset="0" stopColor="#3B271D" /><stop offset=".45" stopColor="#8A6551" /><stop offset="1" stopColor="#3B271D" /></linearGradient>
+        <linearGradient id={uid + "wood"} x1="0" x2="1" y1="0" y2="0"><stop offset="0" stopColor="#B07B55" /><stop offset=".3" stopColor="#F6DDBE" /><stop offset=".45" stopColor="#FBE7CF" /><stop offset=".8" stopColor="#D2A47C" /><stop offset="1" stopColor="#A06A45" /></linearGradient>
+        <linearGradient id={uid + "ferrule"} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#F7EDE0" /><stop offset=".5" stopColor="#E3D2BD" /><stop offset="1" stopColor="#BFA486" /></linearGradient>
+        <radialGradient id={uid + "nib"} cx=".35" cy=".3" r=".8"><stop offset="0" stopColor="#7A5847" /><stop offset=".5" stopColor="#3A271D" /><stop offset="1" stopColor="#140C08" /></radialGradient>
+        <radialGradient id={uid + "white"} cx=".42" cy=".36" r=".7"><stop offset="0" stopColor="#FFFFFF" /><stop offset=".7" stopColor="#FBF7F2" /><stop offset="1" stopColor="#E4D8CC" /></radialGradient>
+        <radialGradient id={uid + "sock"}><stop offset=".72" stopColor="#7A4A2E" stopOpacity=".18" /><stop offset="1" stopColor="#7A4A2E" stopOpacity="0" /></radialGradient>
+        <radialGradient id={uid + "iris"} cx=".5" cy=".62" r=".6"><stop offset="0" stopColor="#B9794B" /><stop offset=".55" stopColor="#7C4527" /><stop offset="1" stopColor="#3A1F12" /></radialGradient>
+        <linearGradient id={uid + "lid"} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#E8CDB0" /><stop offset="1" stopColor="#F8E8D6" /></linearGradient>
+        <linearGradient id={uid + "lidlow"} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#FBEEDF" /><stop offset="1" stopColor="#ECD5BC" /></linearGradient>
+        <radialGradient id={uid + "cheek"}><stop offset="0" stopColor="#F29A86" stopOpacity=".85" /><stop offset="1" stopColor="#F29A86" stopOpacity="0" /></radialGradient>
+        <radialGradient id={uid + "hand"} cx=".38" cy=".34" r=".7"><stop offset="0" stopColor="#FFF4EA" /><stop offset=".6" stopColor="#F1D6C2" /><stop offset="1" stopColor="#C99D82" /></radialGradient>
+        <radialGradient id={uid + "mouth"} cx=".5" cy=".3" r=".8"><stop offset="0" stopColor="#5C3526" /><stop offset="1" stopColor="#2A170F" /></radialGradient>
+      </defs>
+      <ellipse className="pen-shadow" cx="40" cy="111" rx="22" ry="4.6" fill={u("shadow")} />
       {(expr === "cheer" || expr === "wave") && <g className="pen-sparkles">
         <path d={star(-6, 10, 7)} fill={GOLD} /><path d={star(86, 0, 6)} fill={CLAY} /><path d={star(-8, 48, 5)} fill={CLAY} /><path d={star(88, 52, 7)} fill={GOLD} />
       </g>}
       {idle === "scribble" && <g className="pen-scribble"><path d="M52 113 q4 -7 8 0 t8 0 t8 0 t7 -1" stroke={CLAY} strokeWidth="2.4" fill="none" strokeLinecap="round" /><path d={star(89, 106, 4.5)} fill={GOLD} /></g>}
       <g className="pen-root">
         <g className="pen-tilt">
-          <path d="M14 80 L66 80 L49 97 L31 97 Z" fill="#E9C9A6" stroke="#8A5A3C" strokeWidth="2.4" strokeLinejoin="round" />
-          <path d="M31 97 L49 97 L40 107 Z" fill={INK} />
-          <rect x="14" y="18" width="52" height="64" rx="5" fill="#FFFCF7" stroke="#8A5A3C" strokeWidth="2.4" />
-          <rect x="15.2" y="74" width="49.6" height="6.6" fill="#EFE5D7" />
-          <rect x="13" y="2" width="54" height="20" rx="9" fill={CLAY} />
-          <rect x="13" y="17" width="54" height="5" rx="1.5" fill="#96502F" />
-          <rect x="15" y="-1" width="6" height="31" rx="3" fill="#5C4033" />
-          <circle cx="18" cy="29" r="2.6" fill="#5C4033" />
+          <path d="M14.5 79 L65.5 79 Q66 83 63 86 L48 99 Q40 104 32 99 L17 86 Q14 83 14.5 79 Z" fill={u("wood")} />
+          <path d="M18 85 Q40 91 62 85" stroke="#7A4A2E" strokeOpacity=".18" strokeWidth="2" fill="none" />
+          <path d="M31.6 98.4 Q40 103 48.4 98.4 L42.2 106 Q40 108.4 37.8 106 Z" fill={u("nib")} />
+          <ellipse cx="37.6" cy="101.4" rx="1.6" ry="1" fill="#fff" opacity=".55" />
+          <path d="M14 30 Q14 18 26 18 L54 18 Q66 18 66 30 L66 78 Q66 82 62 82 L18 82 Q14 82 14 78 Z" fill={u("body")} />
+          <path d="M14 30 Q14 18 26 18 L54 18 Q66 18 66 30 L66 78 Q66 82 62 82 L18 82 Q14 82 14 78 Z" fill={u("bodyao")} stroke="#A67C5B" strokeOpacity=".55" strokeWidth="1.2" />
+          <path d="M62.6 28 L62.6 74" stroke="#fff" strokeOpacity=".55" strokeWidth="1.4" strokeLinecap="round" />
+          <rect x="14.6" y="73.6" width="50.8" height="7.6" rx="3.2" fill={u("ferrule")} />
+          <path d="M17 75 L63 75" stroke="#fff" strokeOpacity=".7" strokeWidth="1" strokeLinecap="round" />
+          <rect x="12.6" y="1.4" width="54.8" height="21" rx="10" fill={u("cap")} />
+          <rect x="12.6" y="1.4" width="54.8" height="21" rx="10" fill={u("capv")} />
+          <ellipse cx="34" cy="6.4" rx="12" ry="2.6" fill="#fff" opacity=".42" />
+          <circle cx="56" cy="6.6" r="1.6" fill="#fff" opacity=".5" />
+          <rect x="12.6" y="16.6" width="54.8" height="5.6" rx="2.6" fill={u("band")} />
+          <path d="M16 17.8 L64 17.8" stroke="#fff" strokeOpacity=".3" strokeWidth=".9" strokeLinecap="round" />
+          <rect x="15" y="-1" width="6" height="31" rx="3" fill={u("clip")} />
+          <path d="M17.4 1 L17.4 26" stroke="#fff" strokeOpacity=".45" strokeWidth="1" strokeLinecap="round" />
+          <circle cx="18" cy="29" r="2.8" fill={u("clip")} />
+          <circle cx="17.2" cy="28.2" r=".9" fill="#fff" opacity=".6" />
           <g className="pen-face">
             <g className="pen-brows">
               <path d={bl} stroke={INK} strokeWidth="3.4" fill="none" strokeLinecap="round" />
               <path d={br} stroke={INK} strokeWidth="3.4" fill="none" strokeLinecap="round" />
             </g>
             {eye(30, "l")}{eye(50, "r")}
-            <ellipse className="pen-cheek" cx="19" cy="60" rx="4.6" ry="2.8" fill="#F0B9A0" />
-            <ellipse className="pen-cheek" cx="61" cy="60" rx="4.6" ry="2.8" fill="#F0B9A0" />
+            <ellipse className="pen-cheek" cx="19.5" cy="60" rx="6" ry="3.8" fill={u("cheek")} />
+            <ellipse className="pen-cheek" cx="60.5" cy="60" rx="6" ry="3.8" fill={u("cheek")} />
             <g className="pen-mouth">{mouth}</g>
           </g>
-          <g className="pen-arm-l"><path d="M14 54 q-9 5 -8 15" stroke="#5C4033" strokeWidth="4.2" fill="none" strokeLinecap="round" /><circle cx="6" cy="69" r="3.8" fill="#F4E1D3" stroke="#5C4033" strokeWidth="2" /></g>
-          <g className="pen-arm-r"><path d="M66 52 q10 -6 9 -17" stroke="#5C4033" strokeWidth="4.2" fill="none" strokeLinecap="round" /><circle cx="75" cy="35" r="3.8" fill="#F4E1D3" stroke="#5C4033" strokeWidth="2" /></g>
+          <g className="pen-arm-l">{arm("M14 54 q-9 5 -8 15", 6, 69)}</g>
+          <g className="pen-arm-r">{arm("M66 52 q10 -6 9 -17", 75, 35)}</g>
           {(expr === "alert" || idle === "tap") && <g className="pen-knock" stroke={CLAY} strokeWidth="2.4" fill="none" strokeLinecap="round"><path d="M80 14 q6 6 0 12" /><path d="M85 10 q10 10 0 20" /><path d="M63 14 q-6 6 0 12" /></g>}
           {expr === "thinking" && <g className="pen-dots" fill={CLAY}><circle cx="72" cy="6" r="2.2" /><circle cx="79" cy="-1" r="3" /><circle cx="87" cy="-9" r="4" /></g>}
         </g>
