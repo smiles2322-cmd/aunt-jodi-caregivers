@@ -42,6 +42,7 @@ export const CHECKLIST_SECTIONS: ChecklistSection[] = [
       "Clean the microwave.",
       "Dust the ceiling fan.",
       DAY_SHIFT_TRASH_ITEM,
+      "Sanitize Aunt Jodi's remote, phone and back scratcher. Lightly spray Microban, wait 30 seconds for the germs to die, then wipe dry.",
     ],
   },
   {
