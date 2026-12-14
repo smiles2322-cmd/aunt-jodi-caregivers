@@ -15,7 +15,7 @@ type Mood = "happy" | "alert" | "thinking";
 type Tip = { id: string; mood: Mood; face?: Expr; text: string; sit?: boolean; go?: { tab: string; label: string; sub?: string; subLabel?: string } };
 type P = [string, Expr?];
 
-const TUCK = "ajc-helper-tucked", ROT = "ajc-helper-rot", SAY = "ajc-helper-say";
+const TUCK = "ajc-helper-tucked", ROT = "ajc-helper-rot", SAY = "ajc-helper-say", MUTE = "ajc-helper-muted";
 const HOUSE = ["Empty all trash cans into the big trash can.", "Clean the microwave.", "Dust the ceiling fan."];
 const PASS = 80;
 const ckey = (sec: string, i: number) => sec + "|" + i;
@@ -176,6 +176,17 @@ function speakable(text: string) {
     .replace(/[*#_~^|<>[\]{}•→←↑↓✓✔✗“”"]/g, " ");
   if (/\bpins?\b/i.test(t)) t = t.replace(/\b\d{4,8}\b/g, " ");
   return t.replace(/\s+/g, " ").trim();
+}
+/** Speaker icon for the Mute Scribe / Unmute Scribe button. */
+export function SpeakerIcon({ muted }: { muted: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style={{ verticalAlign: "-2px", marginRight: 4 }}>
+      <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+      {muted
+        ? <path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />
+        : <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />}
+    </svg>
+  );
 }
 function primeSpeech() {
   if (!synth || primed) return;
@@ -386,8 +397,16 @@ export default function Helper({ page }: { page: string }) {
     utter.current = null; setVoice("none");
     if (synth) { try { synth.cancel(); } catch { /* */ } }
   };
+  // Mute Scribe: saved on this phone. The mouth still moves when muted, just silently.
+  const [muted, setMuted] = useState(() => ls.get(MUTE) === "1");
+  const mutedRef = useRef(muted);
+  const toggleMute = () => {
+    const m = !mutedRef.current;
+    mutedRef.current = m; setMuted(m); ls.set(MUTE, m ? "1" : "0");
+    if (m) stopVoice();
+  };
   const speak = (text: string) => {
-    if (!synth || !primed) return;
+    if (!synth || !primed || mutedRef.current) return;
     const words = speakable(text);
     try { synth.cancel(); } catch { /* */ }
     if (!words) { utter.current = null; setVoice("none"); return; }
@@ -467,7 +486,7 @@ export default function Helper({ page }: { page: string }) {
     return () => { cancelAnimationFrame(raf); removeEventListener("scroll", onScroll); removeEventListener("resize", later); };
   });
 
-  if (chat) return <HelperChat page={page} say={say} onClose={closeChat} onMood={chatMoodIn} onSay={startTalk} face={<span className={"helper-face mood-" + mood} key={"f" + wave + mood}><Buddy expr={expr} talking={mouth} idle={idleOn} look={look} /></span>} />;
+  if (chat) return <HelperChat page={page} say={say} onClose={closeChat} onMood={chatMoodIn} onSay={startTalk} muted={muted} onMute={toggleMute} face={<span className={"helper-face mood-" + mood} key={"f" + wave + mood}><Buddy expr={expr} talking={mouth} idle={idleOn} look={look} /></span>} />;
   if (typing) return null; // never cover a text box or the keyboard
   return (
     <div className={"helper " + (showBubble ? "open" : "tucked mini") + (inSheet ? " mini in-sheet" : "") + " mood-" + mood + (scrolling ? " scrolling" : "")} role="complementary" aria-label="Helper">
@@ -481,6 +500,7 @@ export default function Helper({ page }: { page: string }) {
             {tips.length > 1 && <button className="helper-btn" onClick={next}>Next tip</button>}
             <button className="helper-btn" onClick={openChat}>Ask me</button>
             <button className="helper-btn" onClick={() => { setContact((c) => !c); setPeek(true); }} aria-expanded={contact}>App problem?</button>
+            <button className="helper-btn" onClick={toggleMute} aria-pressed={muted}><SpeakerIcon muted={muted} />{muted ? "Unmute Scribe" : "Mute Scribe"}</button>
             <button className="helper-btn" onClick={tuck} aria-label="Tuck the helper away">Tuck away</button>
           </div>
         </div>

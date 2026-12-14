@@ -4,6 +4,7 @@ import type { Shift } from "../store";
 import { getMeds, dueItems, MED_LABEL, dueText } from "../meds";
 import { DAYS, time12 } from "../clockout";
 import { search, type Doc, type Link } from "../helperSearch";
+import { SpeakerIcon } from "./Helper";
 
 type Msg = { from: "me" | "bot"; text: string; best?: Doc; related?: Doc[]; contact?: boolean };
 
@@ -56,7 +57,7 @@ const SUGGEST: Record<string, string[]> = {
   menu: ["Change my PIN", "Home Screen", "Lock / switch"],
 };
 
-export default function HelperChat({ page, say, onClose, onMood, onSay, face }: { page: string; say: number; onClose: () => void; onMood: (m: "happy" | "alert" | "thinking") => void; onSay?: (text: string) => void; face: ReactNode }) {
+export default function HelperChat({ page, say, onClose, onMood, onSay, muted = false, onMute, face }: { page: string; say: number; onClose: () => void; onMood: (m: "happy" | "alert" | "thinking") => void; onSay?: (text: string) => void; muted?: boolean; onMute?: () => void; face: ReactNode }) {
   const [msgs, setMsgs] = useState<Msg[]>([{ from: "bot", text: HELLO[say % HELLO.length] }]);
   const [q, setQ] = useState("");
   const [kb, setKb] = useState(0);
@@ -134,6 +135,7 @@ export default function HelperChat({ page, say, onClose, onMood, onSay, face }: 
         <div className="helper-chat-title">{face}<p className="helper-who">Ask the helper</p></div>
         <div className="helper-chat-tools">
           <button className="helper-btn" onClick={() => ask("Problem with the app")}>App problem?</button>
+          {onMute && <button className="helper-btn" onClick={onMute} aria-pressed={muted}><SpeakerIcon muted={muted} />{muted ? "Unmute Scribe" : "Mute Scribe"}</button>}
           <button className="helper-btn" onClick={onClose} aria-label="Close the chat">Close</button>
         </div>
       </div>
