@@ -149,6 +149,40 @@ function useWatch() {
   return typing;
 }
 
+// ---- Scribe's voice: the browser's free built-in speech. No service, no keys, nothing hosted. ----
+const synth = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined" ? window.speechSynthesis : null;
+let primed = false;
+let voicePick: SpeechSynthesisVoice | null | undefined;
+const FRIENDLY = /samantha|google us english|aria|jenny|ava|allison|susan|zira|karen|serena/i;
+function pickVoice() {
+  if (!synth) return null;
+  if (voicePick !== undefined) return voicePick;
+  let vs: SpeechSynthesisVoice[] = [];
+  try { vs = synth.getVoices() || []; } catch { /* */ }
+  if (!vs.length) return null; // voices not loaded yet; try again next time
+  const us = vs.filter((v) => /^en[-_]US/i.test(v.lang));
+  const en = vs.filter((v) => /^en/i.test(v.lang));
+  voicePick = us.find((v) => FRIENDLY.test(v.name)) || us.find((v) => v.localService) || us[0] || en.find((v) => FRIENDLY.test(v.name)) || en[0] || null;
+  return voicePick;
+}
+if (synth) { try { synth.addEventListener?.("voiceschanged", () => { voicePick = undefined; }); } catch { /* */ } }
+/** Make tip text sound natural: no emoji or symbols, times read right, never a PIN. */
+function speakable(text: string) {
+  let t = text
+    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}]/gu, " ")
+    .replace(/\b(\d{1,2}):(\d{2})\s*([AaPp])\.?\s*[Mm]\b\.?/g, (_m, h: string, mm: string, ap: string) => (mm === "00" ? h : h + ":" + mm) + " " + ap.toUpperCase() + "M")
+    .replace(/\s*·\s*/g, ", ")
+    .replace(/\s*&\s*/g, " and ")
+    .replace(/[*#_~^|<>[\]{}•→←↑↓✓✔✗“”"]/g, " ");
+  if (/\bpins?\b/i.test(t)) t = t.replace(/\b\d{4,8}\b/g, " ");
+  return t.replace(/\s+/g, " ").trim();
+}
+function primeSpeech() {
+  if (!synth || primed) return;
+  primed = true;
+  try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; synth.speak(u); } catch { /* fail silently */ }
+}
+
 export default function Helper({ page }: { page: string }) {
   const s = useStore();
   const srv = s.server;
@@ -344,12 +378,55 @@ export default function Helper({ page }: { page: string }) {
     const t = setTimeout(() => setReact(""), 1700);
     return () => clearTimeout(t);
   }, [react]);
-  useEffect(() => {
-    if (!showBubble) { setTalking(false); return; }
+  // Scribe says the text out loud. The mouth keeps moving while the voice is playing and stops when it ends.
+  const [voice, setVoice] = useState<"none" | "pending" | "playing" | "done">("none");
+  const utter = useRef<SpeechSynthesisUtterance | null>(null);
+  const talkT = useRef<number | undefined>(undefined);
+  const stopVoice = () => {
+    utter.current = null; setVoice("none");
+    if (synth) { try { synth.cancel(); } catch { /* */ } }
+  };
+  const speak = (text: string) => {
+    if (!synth || !primed) return;
+    const words = speakable(text);
+    try { synth.cancel(); } catch { /* */ }
+    if (!words) { utter.current = null; setVoice("none"); return; }
+    try {
+      const u = new SpeechSynthesisUtterance(words);
+      const v = pickVoice();
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-US";
+      u.pitch = 1.2; u.rate = 1;
+      const mine = () => utter.current === u;
+      u.onstart = () => { if (mine()) setVoice("playing"); };
+      u.onboundary = () => { if (mine()) setVoice("playing"); };
+      u.onend = () => { if (mine()) { utter.current = null; setVoice("done"); } };
+      u.onerror = () => { if (mine()) { utter.current = null; setVoice("done"); } };
+      utter.current = u; setVoice("pending");
+      synth.speak(u);
+    } catch { utter.current = null; setVoice("none"); }
+  };
+  const startTalk = (text: string) => {
     setTalking(true);
-    const t = setTimeout(() => setTalking(false), Math.min(2600, 700 + tip.text.length * 20));
-    return () => clearTimeout(t);
-  }, [tip.id, wave, showBubble]); // eslint-disable-line react-hooks/exhaustive-deps
+    clearTimeout(talkT.current);
+    talkT.current = window.setTimeout(() => setTalking(false), Math.min(2600, 700 + text.length * 20));
+    speak(text);
+  };
+  useEffect(() => {
+    if (!showBubble) { if (!chat) { setTalking(false); stopVoice(); } return; }
+    startTalk(tip.text);
+    return () => clearTimeout(talkT.current);
+  }, [tip.id, wave, showBubble, chat]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Prime speech on the caregiver's first tap (iPhone and Safari need a tap first). Says nothing.
+  useEffect(() => {
+    if (!synth || primed) return;
+    const p = () => { primeSpeech(); document.removeEventListener("pointerdown", p, true); document.removeEventListener("keydown", p, true); };
+    document.addEventListener("pointerdown", p, true); document.addEventListener("keydown", p, true);
+    return () => { document.removeEventListener("pointerdown", p, true); document.removeEventListener("keydown", p, true); };
+  }, []);
+  // Stop talking when the page changes, when Scribe hides for typing, and when he goes away.
+  useEffect(() => () => stopVoice(), [page]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (typing) stopVoice(); }, [typing]); // eslint-disable-line react-hooks/exhaustive-deps
+  const mouth = voice === "playing" ? true : voice === "done" ? false : talking;
   const chatMoodIn = (m: Mood) => { setChatThink(true); setTimeout(() => { setChatThink(false); setChatMood(m); }, 1100); };
   // The face always matches the tip: raised brows, a knock on the glass and a point at the bubble for urgent tips, cheer for good news,
   // thinking for questions and search, a gentle smile for routine reminders.
@@ -357,7 +434,7 @@ export default function Helper({ page }: { page: string }) {
     : !showBubble ? (alerts ? "alert" : "gentle")
     : tip.face || (tip.mood === "thinking" ? "thinking" : "gentle");
   if (react === "wave" && (expr === "gentle" || expr === "happy")) expr = "wave";
-  const idleOn = !talking && !react && (expr === "gentle" || expr === "happy") ? idle : "";
+  const idleOn = !mouth && !react && (expr === "gentle" || expr === "happy") ? idle : "";
   const eyes = look || (showBubble && !chat && expr !== "thinking" ? { x: -1.6, y: -1.9 } : null);
   const next = () => { setIdx((i) => (i + 1) % tips.length); if (!tip.sit) bumpRot(pageKey); setWave((w) => w + 1); };
   const tuck = () => { setTucked(true); setPeek(false); ls.set(TUCK, "1"); };
@@ -390,7 +467,7 @@ export default function Helper({ page }: { page: string }) {
     return () => { cancelAnimationFrame(raf); removeEventListener("scroll", onScroll); removeEventListener("resize", later); };
   });
 
-  if (chat) return <HelperChat page={page} say={say} onClose={closeChat} onMood={chatMoodIn} face={<span className={"helper-face mood-" + mood} key={"f" + wave + mood}><Buddy expr={expr} idle={idleOn} look={look} /></span>} />;
+  if (chat) return <HelperChat page={page} say={say} onClose={closeChat} onMood={chatMoodIn} onSay={startTalk} face={<span className={"helper-face mood-" + mood} key={"f" + wave + mood}><Buddy expr={expr} talking={mouth} idle={idleOn} look={look} /></span>} />;
   if (typing) return null; // never cover a text box or the keyboard
   return (
     <div className={"helper " + (showBubble ? "open" : "tucked mini") + (inSheet ? " mini in-sheet" : "") + " mood-" + mood + (scrolling ? " scrolling" : "")} role="complementary" aria-label="Helper">
@@ -409,7 +486,7 @@ export default function Helper({ page }: { page: string }) {
         </div>
       )}
       <button className="helper-buddy" ref={buddyRef} key={"b" + wave} onClick={showBubble ? openChat : show} aria-label={showBubble ? "Ask the helper a question" : "Open the helper" + (alerts ? ", " + alerts + " thing" + (alerts === 1 ? "" : "s") + " need attention" : "")}>
-        <Buddy expr={expr} talking={talking} idle={idleOn} look={eyes} />
+        <Buddy expr={expr} talking={mouth} idle={idleOn} look={eyes} />
         {!showBubble && alerts > 0 && <span className="helper-badge">{alerts}</span>}
       </button>
     </div>

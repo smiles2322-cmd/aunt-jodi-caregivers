@@ -56,7 +56,7 @@ const SUGGEST: Record<string, string[]> = {
   menu: ["Change my PIN", "Home Screen", "Lock / switch"],
 };
 
-export default function HelperChat({ page, say, onClose, onMood, face }: { page: string; say: number; onClose: () => void; onMood: (m: "happy" | "alert" | "thinking") => void; face: ReactNode }) {
+export default function HelperChat({ page, say, onClose, onMood, onSay, face }: { page: string; say: number; onClose: () => void; onMood: (m: "happy" | "alert" | "thinking") => void; onSay?: (text: string) => void; face: ReactNode }) {
   const [msgs, setMsgs] = useState<Msg[]>([{ from: "bot", text: HELLO[say % HELLO.length] }]);
   const [q, setQ] = useState("");
   const [kb, setKb] = useState(0);
@@ -74,6 +74,14 @@ export default function HelperChat({ page, say, onClose, onMood, face }: { page:
     return () => { vv.removeEventListener("resize", on); vv.removeEventListener("scroll", on); };
   }, []);
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [msgs, kb]);
+  // Scribe answers out loud: say each new helper message once.
+  const said = useRef(0);
+  useEffect(() => {
+    if (msgs.length <= said.current) return;
+    said.current = msgs.length;
+    const last = msgs[msgs.length - 1];
+    if (last.from === "bot") onSay?.(last.text);
+  }, [msgs]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const srv = getStore().server;
     if (srv && !srv.me.must_change) api<Shift[]>("schedule").then((r) => { shifts.current = r; }).catch(() => { /* schedule stays in the FAQ */ });
