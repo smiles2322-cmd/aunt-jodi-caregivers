@@ -6,6 +6,7 @@ import { CHECKLIST_SECTIONS, DAY_ONLY_ITEMS, isDayShiftStart, TRAINING } from ".
 import { ct } from "../tz";
 import HelperChat, { navTo, AppHelpContact } from "./HelperChat";
 import "./Helper.css";
+import { SCRIBE_CLIPS } from "../scribeVoice";
 
 /** A friendly, free, on-device helper (plain app logic, no AI service).
  *  It shows on every page with rotating tips for that page, speaks up on its own when something
@@ -207,6 +208,21 @@ function primeSpeech() {
   primed = true;
   try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; synth.speak(u); } catch { /* fail silently */ }
 }
+// ---- Scribe's recorded voice: fixed lines recorded once with Kokoro and shipped in /scribe-voice. ----
+const SILENT = "data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0UAAAAOAAADTGF2ZjYxLjcuMTAzAAAAAAAAAAAAAAD/84TAAAAAAAAAAAAASW5mbwAAAA8AAAAHAAADYABVVVVVVVVVVVVVVVVVVXFxcXFxcXFxcXFxcXFxjo6Ojo6Ojo6Ojo6Ojo6qqqqqqqqqqqqqqqqqqqrHx8fHx8fHx8fHx8fHx+Pj4+Pj4+Pj4+Pj4+Pj//////////////////8AAAAATGF2YzYxLjE5AAAAAAAAAAAAAAAAJAQgAAAAAAAAA2CZUOnQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/80TEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy7/80TEUwAAA0gAAAAAMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy7/80TEpgAAA0gAAAAAMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy7/80TErAAAA0gAAAAAMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy7/80TErAAAA0gAAAAAMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80TErAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80TErAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=";
+const player: HTMLAudioElement | null = typeof Audio !== "undefined" ? new Audio() : null;
+if (player) player.preload = "auto";
+let audioUnlocked = false;
+/** iPhone only lets a page play audio after a tap: play a tiny silent clip on the same player during the tap. */
+function unlockAudio() {
+  if (!player || audioUnlocked) return;
+  if (!player.paused && !player.src.startsWith("data:")) return; // a line is playing; don't interrupt it
+  try {
+    player.src = SILENT;
+    const p = player.play();
+    if (p) p.then(() => { audioUnlocked = true; }).catch(() => { /* */ }); else audioUnlocked = true;
+  } catch { /* fail silently */ }
+}
 
 export default function Helper({ page }: { page: string }) {
   const s = useStore();
@@ -407,8 +423,14 @@ export default function Helper({ page }: { page: string }) {
   const [voice, setVoice] = useState<"none" | "pending" | "playing" | "done">("none");
   const utter = useRef<SpeechSynthesisUtterance | null>(null);
   const talkT = useRef<number | undefined>(undefined);
+  const clipTok = useRef(0);
+  const stopClip = () => {
+    clipTok.current++;
+    if (player) { try { player.onplaying = null; player.onended = null; player.onerror = null; player.pause(); } catch { /* */ } }
+  };
   const stopVoice = () => {
     utter.current = null; setVoice("none");
+    stopClip();
     if (synth) { try { synth.cancel(); } catch { /* */ } }
   };
   // Mute Scribe: saved on this phone. The mouth still moves when muted, just silently.
@@ -419,7 +441,31 @@ export default function Helper({ page }: { page: string }) {
     mutedRef.current = m; setMuted(m); ls.set(MUTE, m ? "1" : "0");
     if (m) stopVoice();
   };
+  // A line with a recording plays the recording; anything else (live details, chat answers) uses the built-in voice.
   const speak = (text: string) => {
+    if (mutedRef.current) return;
+    const file = SCRIBE_CLIPS[text];
+    if (file && player) playClip(text, file); else speakSynth(text);
+  };
+  const playClip = (text: string, file: string) => {
+    if (!player) return;
+    stopClip(); utter.current = null;
+    if (synth) { try { synth.cancel(); } catch { /* */ } }
+    const tok = ++clipTok.current;
+    const mine = () => clipTok.current === tok;
+    const fallback = () => { if (mine()) speakSynth(text); };
+    player.onplaying = () => { if (mine()) { audioUnlocked = true; setVoice("playing"); } };
+    player.onended = () => { if (mine()) setVoice("done"); };
+    player.onerror = () => fallback();
+    setVoice("pending");
+    try {
+      player.src = "/scribe-voice/" + file;
+      const p = player.play();
+      if (p) p.catch((e: unknown) => { if ((e as { name?: string })?.name !== "AbortError") fallback(); });
+    } catch { fallback(); }
+  };
+  const speakSynth = (text: string) => {
+    stopClip();
     if (!synth || !primed || mutedRef.current) return;
     const words = speakable(text);
     try { synth.cancel(); } catch { /* */ }
@@ -455,6 +501,15 @@ export default function Helper({ page }: { page: string }) {
     const p = () => { primeSpeech(); document.removeEventListener("pointerdown", p, true); document.removeEventListener("keydown", p, true); };
     document.addEventListener("pointerdown", p, true); document.addEventListener("keydown", p, true);
     return () => { document.removeEventListener("pointerdown", p, true); document.removeEventListener("keydown", p, true); };
+  }, []);
+  // Unlock the recorded voice on a tap (iPhone needs this once). Says nothing.
+  useEffect(() => {
+    if (!player || audioUnlocked) return;
+    const evs = ["pointerdown", "touchend", "click", "keydown"];
+    const off = () => evs.forEach((e) => document.removeEventListener(e, u, true));
+    const u = () => { if (audioUnlocked) { off(); return; } unlockAudio(); };
+    evs.forEach((e) => document.addEventListener(e, u, true));
+    return off;
   }, []);
   // Stop talking when the page changes, when Scribe hides for typing, and when he goes away.
   useEffect(() => () => stopVoice(), [page]); // eslint-disable-line react-hooks/exhaustive-deps
