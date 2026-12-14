@@ -40,7 +40,7 @@ export function navTo(l: Link) {
 }
 
 const HELLO = [
-  "Hi there! Ask me anything about the app, like \"how do I clock out\" or \"trash\".",
+  "Hi there! Ask me anything about the app, like \"forum\" or \"trash\".",
   "Hello, friend! Type a question or a word, and I'll find it in the app for you.",
   "What can I help you find? Try \"log a med\", \"sign the checklist\", or \"schedule\".",
 ];
@@ -50,7 +50,7 @@ const NONE = [
   "Oh no, I came up empty! Try a simpler word like \"meds\", \"update\" or \"clock\". Care, Training and Menu are good places to look too.",
 ];
 const SUGGEST: Record<string, string[]> = {
-  home: ["How do I clock out?", "How do I add an update?", "Whiteboard photo"],
+  home: ["Where is the Forum?", "Emergency training", "How do I add an update?", "Whiteboard photo"],
   care: ["Where do I log a med?", "Sign the checklist", "Trash"],
   forum: ["Start a topic", "Prayer requests", "Daily inspiration"],
   training: ["How do I pass Training?", "CPR", "Fire safety"],

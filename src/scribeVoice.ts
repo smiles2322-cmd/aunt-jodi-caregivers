@@ -2,7 +2,6 @@
 // If a line's wording changes, it simply has no recording and Scribe uses the built-in voice instead.
 export const SCRIBE_CLIPS: Record<string, string> = {
  "Write what happened this shift in the Updates box, then tap Save so the team can read it.": "40d60e616aa7.mp3",
- "Clock in when you arrive and clock out when you leave. Each one opens a text to Jodi, and on iPhone you tap Send to finish it.": "c7bc4b82b62d.mp3",
  "Turn on arrival tracking in the Here card, and the app can clock you in when you reach Aunt Jodi's home while it's open and unlocked.": "128c989968bf.mp3",
  "The Care notes card has standing care info. Give it a quick read each shift.": "e370c24d7a80.mp3",
  "Need someone fast? The Call card has the numbers you need.": "82e6b3bf8639.mp3",
@@ -59,7 +58,6 @@ export const SCRIBE_CLIPS: Record<string, string> = {
  "Just arrived? Don't forget to clock in on Home so your shift is on the record.": "46c055fcd9f8.mp3",
  "Every task on your checklist is checked. Wonderful work!": "c4036a72f19f.mp3",
  "All required training is complete. Great job!": "9a13e51b1925.mp3",
- "Hi there! Ask me anything about the app, like \"how do I clock out\" or \"trash\".": "575499c0522d.mp3",
  "Hello, friend! Type a question or a word, and I'll find it in the app for you.": "f2047020663e.mp3",
  "What can I help you find? Try \"log a med\", \"sign the checklist\", or \"schedule\".": "023d480d58cc.mp3",
  "Here's what I found!": "98fbe5055fdc.mp3",
