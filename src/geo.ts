@@ -4,7 +4,7 @@ export type Fix = { lat: number; lon: number; acc: number; at: number };
 let last: Fix | null = null;
 let watchId: number | null = null;
 let inside: boolean | null = null;
-type Listener = (e: { kind: "fix" | "arrive" | "depart" | "error"; fix?: Fix; msg?: string }) => void;
+type Listener = (e: { kind: "fix" | "arrive" | "depart" | "error"; fix?: Fix; msg?: string; code?: number }) => void;
 const listeners = new Set<Listener>();
 export const onGeo = (l: Listener) => { listeners.add(l); return () => { listeners.delete(l); }; };
 const emit: Listener = (e) => listeners.forEach((l) => l(e));
@@ -37,7 +37,7 @@ export function getFix(timeout = 8000): Promise<Fix | null> {
     if (!("geolocation" in navigator)) return res(null);
     navigator.geolocation.getCurrentPosition(
       (p) => { last = { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() }; emit({ kind: "fix", fix: last }); res(last); },
-      (e) => { emit({ kind: "error", msg: e.message }); res(null); },
+      (e) => { emit({ kind: "error", msg: e.message, code: e.code }); res(null); },
       { enableHighAccuracy: true, timeout, maximumAge: 60000 },
     );
   });
@@ -63,7 +63,11 @@ export function startWatch() {
       }
       inside = nowInside;
     },
-    (e) => emit({ kind: "error", msg: e.message }),
+    (e) => {
+      // Permission denied ends the watch on iPhone. Clear it so "Try again" can start a fresh watch.
+      if (e.code === 1 && watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; inside = null; }
+      emit({ kind: "error", msg: e.message, code: e.code });
+    },
     { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 },
   );
 }

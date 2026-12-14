@@ -69,6 +69,7 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
   const mine = srv.mine;
   const [pending, setPending] = useState<Pending | null>(null);
   const [msg, setMsg] = useState("");
+  const [geoErr, setGeoErr] = useState<{ denied: boolean; text: string } | null>(null);
   const local0 = getDraft(me);
   const [draft, setDraftState] = useState(local0 && local0.text !== (mine.notes || "") ? local0.text : (mine.notes || ""));
   const [restored, setRestored] = useState(!!(local0 && local0.text !== (mine.notes || "")));
@@ -134,7 +135,10 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
         try { navigator.vibrate?.(200); } catch { /* */ }
         window.location.href = linkFor(textFor(e.kind, meRef.current, at));
       }
-      if (e.kind === "error") setMsg("Location: " + e.msg);
+      if (e.kind === "fix") setGeoErr(null);
+      if (e.kind === "error") setGeoErr(e.code === 1
+        ? { denied: true, text: "Location is blocked on this phone, so arrival tracking can't work yet. On iPhone, open Settings, tap Privacy & Security, tap Location Services, make sure it is On, then tap Safari Websites and pick While Using the App. Then open Settings, tap Apps (or scroll down), tap Safari, tap Location, and pick Ask or Allow. Come back here and tap Try again, then tap Allow if the phone asks." }
+        : { denied: false, text: "Couldn't get your location just now (" + (e.msg || "no signal") + "). Tap Try again." });
     });
   }, [s.local.geoAuto, smsTo]);
 
@@ -216,6 +220,12 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
         <button className="lock-btn" onClick={lock}><ILock width={15} height={15} /> Lock / switch caregiver</button>
       </section>
       {msg && <p className="error" role="alert">{msg}</p>}
+      {geoErr && s.local.geoAuto && (
+        <div className="error" role="alert">
+          <p>Location: {geoErr.text}</p>
+          <button className="btn secondary" onClick={() => { setGeoErr(null); stopWatch(); startWatch(); getFix(12000); }}>Try again</button>
+        </div>
+      )}
       {srv.me.role === "admin" && <DashUpdated at={s.syncedAt} />}
 
       <Handoffs />
