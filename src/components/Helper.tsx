@@ -331,7 +331,9 @@ export default function Helper({ page }: { page: string }) {
   // Never cover the unlock card (names, PIN pad and Unlock button): stay small there until the buddy is tapped.
   const lockCard = (!srv && page === "home") || !!document.querySelector(".unlock");
   // Never sit on top of a button, link or text box: stay small while one is under the tip bubble, and pop back up when it's clear.
-  const showBubble = tips.length > 0 && !tucked && !chat && (peek || (!lockCard && !blocked));
+  // Rotating tips never pop up on their own: the bubble opens only when Scribe is tapped, or when something real needs attention (an unsaved update, open checklist items near the end of a shift, a household reminder).
+  const autoOpen = tips.some((t) => t.sit);
+  const showBubble = tips.length > 0 && !tucked && !chat && (peek || (autoOpen && !lockCard && !blocked));
   const mood: Mood = chat ? chatMood : !showBubble ? (alerts ? "alert" : "happy") : tip.mood;
 
   // ---- expressions: talking, reactions, idle life, eyes that follow taps and scrolling ----
