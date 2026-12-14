@@ -22,6 +22,7 @@ import PureWick from "../components/PureWick";
 import RecentTeamUpdates from "../components/RecentTeamUpdates";
 import { useLiveOn } from "../live";
 import HomeAddress from "../components/HomeAddress";
+import WhiteboardPhoto from "../components/WhiteboardPhoto";
 
 type Pending = { kind: "arrive" | "depart"; who: string; at: string; auto?: boolean; sched?: boolean };
 const ACK = "ajc-sched-ack";
@@ -301,6 +302,7 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
           <button className="btn secondary" onClick={speak}><IMic /> Speak</button>
           <button className="btn primary save-notes" onClick={saveNotes} disabled={saving}>{saving ? "Saving…" : "Save"}</button>
         </div>
+        <WhiteboardPhoto onText={(p) => { setSaved(false); setDraft((d) => (d.trimEnd() ? d.trimEnd() + "\n\n" : "") + p); }} />
         {saveErr && <div className="save-error" role="alert"><strong>Not saved.</strong> {saveErr} <button className="link" onClick={() => setSaveErr("")}>OK</button></div>}
         {ok && (
           <div className="save-ok" role="status">

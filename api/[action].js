@@ -38,6 +38,10 @@ const MEDS = { lorazepam: "Lorazepam", morphine: "Morphine", hydrocodone: "Hydro
 /** Upcoming doses from the shared med state. scope "next" → the next dose (key lorazepam|rotation|all);
  *  scope "24h" → every projected dose in the next 24 hours (Morphine/Hydrocodone alternate every 4 h, Lorazepam every 8 h). */
 import { parseMedText, newLines } from "./_medparse.js";
+import { readWhiteboard } from "./_whiteboard.js";
+
+const wbHits = new Map(); // best-effort per-caregiver limit on whiteboard photo reads (resets when the function instance restarts)
+const wbOk = (who) => { const now = Date.now(); const a = (wbHits.get(who) || []).filter((x) => now - x < 3600e3); if (a.length >= 15) return false; a.push(now); wbHits.set(who, a); return true; };
 
 /** Log every dose documented in new note/update text (source of truth for the med timers). Notes text itself is never shared. */
 async function logFromText(t, text) {
@@ -196,6 +200,17 @@ export default async function handler(req, res) {
         // The note is already saved; a dose-parsing problem must never turn a saved note into an error.
         let meds_logged = []; try { meds_logged = await logFromText(t, newLines(prev, body)); } catch (e) { console.error("med parse (notes)", e?.code || e?.message); }
         return send(res, 200, { ...r, meds_logged });
+      }
+      case "whiteboard-read": {
+        // Whiteboard photo: read the picture and return a paragraph. Nothing is saved, stored, logged or echoed back.
+        const st = await rpc("ajc_state", { ...t, p_target: null });
+        if (st?.me?.must_change) return send(res, 403, { error: "must_change" });
+        const img = typeof b.image === "string" ? b.image : "";
+        if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(img) || img.length > 3_500_000) return send(res, 400, { error: "bad_image" });
+        if (!wbOk(st?.me?.name || "?")) return send(res, 429, { error: "slow_down" });
+        const out = await readWhiteboard(img);
+        if (!out.ok) return send(res, out.error === "ai_not_configured" ? 503 : 502, { error: out.error });
+        return send(res, 200, out.data);
       }
       case "log": {
         const text = String(b.text || "");

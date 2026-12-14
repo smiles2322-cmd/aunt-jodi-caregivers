@@ -629,3 +629,9 @@ body.printing-certificate .cert-print-overlay { position: static; inset: auto; o
 .clock-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 .sched-start { background: #fff4d6; color: #6b4e00; border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; }
+
+/* Whiteboard photo */
+.wb { margin: 10px 0 4px; display: grid; gap: 6px; }
+.wb-open { min-height: 52px; width: 100%; }
+.wb-busy { color: var(--clay-deep); font-weight: 600; margin: 0; }
+.wb-done { margin: 0; }
