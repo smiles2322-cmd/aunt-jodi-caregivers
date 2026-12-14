@@ -1,6 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useStore } from "../store";
-import { useMeds, dueItems, MED_LABEL, dueText } from "../meds";
 import { getDraft } from "../draft";
 import { CHECKLIST_SECTIONS, DAY_ONLY_ITEMS, isDayShiftStart, TRAINING } from "../data";
 import { ct } from "../tz";
@@ -41,7 +40,6 @@ const MENU_COMMON: P[] = [
 const POOLS: Record<string, P[]> = {
   "home": [
     ["Write what happened this shift in the Updates box, then tap Save so the team can read it."],
-    ["Clock in when you arrive and clock out when you leave. Each one opens a text to Jodi, and on iPhone you tap Send to finish it."],
     ["Turn on arrival tracking in the Here card, and the app can clock you in when you reach Aunt Jodi's home while it's open and unlocked."],
     ["The Care notes card has standing care info. Give it a quick read each shift."],
     ["Need someone fast? The Call card has the numbers you need.", "thinking"],
@@ -63,13 +61,7 @@ const POOLS: Record<string, P[]> = {
     ["Your signed checklists show up in My signed history at the bottom."],
     ["Once the tasks are done and Aunt Jodi is comfortable and safe, sit down and rest. You do not have to stay busy.", "happy"],
   ],
-  "care-meds": [
-    ["Turn on the alarm on this phone and keep the app open on screen during your shift. iPhone needs one tap first to allow sound."],
-    ["As a backup, add the next alarm to your iPhone Calendar."],
-    ["Follow the current hospice orders and medication labels. Never give a dose early or more often than prescribed."],
-    ["Lorazepam is every 8 hours and hydrocodone every 4 hours, only as prescribed."],
-    ["Logged a dose by mistake? Find it in the Med log and tap Undo.", "thinking"],
-  ],
+  "care-meds": [],
   "care-recipes": [
     ["Looking for meal ideas? Browse the recipes here for Aunt Jodi's meals and snacks.", "thinking"],
     ["Keep Aunt Jodi's drinking water refilled and within reach."],
@@ -228,7 +220,6 @@ export default function Helper({ page }: { page: string }) {
   const s = useStore();
   const srv = s.server;
   const unlocked = !!srv && !srv.me.must_change;
-  const { meds } = useMeds();
   const typing = useWatch();
   const now = Date.now();
 
@@ -270,18 +261,7 @@ export default function Helper({ page }: { page: string }) {
   const tips = useMemo<Tip[]>(() => {
     const out: Tip[] = [];
     if (unlocked && mine && !inSheet) {
-      const due = dueItems(meds);
-      const medGo = pageKey === "care-meds" ? undefined : CARE("meds", "Med Alarms", "Open Med Alarms");
-      // Meds due now or overdue (same next-dose logic as the med alarms).
-      for (const d of due) {
-        const left = d.due.getTime() - now, M = MED_LABEL[d.med], t = dueText(d.due), id = "med-now|" + d.key + "|" + d.due.toISOString();
-        if (left > 15 * 60000) continue;
-        out.push({ id, mood: "alert", face: "alert", sit: true, go: medGo, text: left < 0
-          ? pick(id, say, [M + " was due at " + t + ". If it was given, log it so the next dose time stays right.", "Heads up: " + M + " came due at " + t + ". Check the hospice order, and log it once it's given.", M + " is past due. It was due at " + t + ". If it's been given, please log it."])
-          : pick(id, say, [M + " is due at " + t + ", in about " + mins(left) + " minutes. Follow the hospice order and log it once it's given.", "Coming up: " + M + " at " + t + ". That's about " + mins(left) + " minutes from now.", "Get ready, " + M + " is due in about " + mins(left) + " minutes, at " + t + "."]) });
-      }
       if (unsaved) out.push({ id: "unsaved", mood: "alert", face: "alert", sit: true, go: page === "home" ? undefined : { tab: "home", label: "Go to Updates" }, text: pick("unsaved", say, ["You have words in the Updates box that aren't saved yet. Tap Save so the team can see them.", "Your update isn't saved yet. Head to the Updates box on Home and tap Save.", "Don't lose your note! The Updates box has unsaved words waiting for Save."]) });
-      if (!open && srv!.me.role !== "admin") out.push({ id: "clockin", mood: "alert", face: "alert", sit: true, go: page === "home" ? undefined : { tab: "home", label: "Go to Home" }, text: pick("clockin", say, ["You're not clocked in yet. When your shift starts, tap Clock in on Home.", "Psst, the app doesn't have you on the clock yet. Tap Clock in on Home when you arrive.", "Just arrived? Don't forget to clock in on Home so your shift is on the record."]) });
 
       // Checklist items for this shift (day-only items on day shifts only, same rule as the Care tab).
       const sc = ct(open ? new Date(open.in_at) : new Date(now));
@@ -318,10 +298,6 @@ export default function Helper({ page }: { page: string }) {
         const done = total - left;
         out.push({ id: "progress", mood: "happy", face: left === 0 ? "cheer" : "happy", text: left === 0 ? "Every task on your checklist is checked. Wonderful work!" : pick("progress", say, [done + " of " + total + " tasks checked so far. Keep going!", "You're at " + done + " of " + total + ". Nice progress.", left + " task" + (left === 1 ? "" : "s") + " left on your checklist. You've got this."]) });
       }
-      const soon = due.find((d) => { const l = d.due.getTime() - now; return l > 15 * 60000 && l <= 2 * 3600e3; });
-      if (soon) { const id = "med-soon|" + soon.key + "|" + soon.due.toISOString(), M = MED_LABEL[soon.med], t = dueText(soon.due);
-        out.push({ id, mood: "happy", face: "gentle", sit: true, go: medGo, text: pick(id, say, ["Heads up: the next " + M + " dose is due at " + t + ".", "Later this shift: " + M + " at " + t + ".", "Plan ahead, " + M + " is due at " + t + "."]) }); }
-      if (pageKey === "care-meds" && !soon && due[0] && due[0].due.getTime() - now > 2 * 3600e3) out.push({ id: "med-next", mood: "happy", face: "gentle", text: "Next up: " + MED_LABEL[due[0].med] + " at " + dueText(due[0].due) + "." });
     }
     if (pageKey === "training" && mine) {
       const passed = TRAINING.filter((m) => (mine.training?.[m.id]?.quizScore ?? 0) >= PASS).length;
@@ -332,7 +308,7 @@ export default function Helper({ page }: { page: string }) {
     const r = rot % pool.length;
     for (let i = 0; i < pool.length; i++) { const k = (r + i) % pool.length; const [text, f] = pool[k]; out.push({ id: pageKey + "#" + k, mood: f === "thinking" ? "thinking" : "happy", face: f || "gentle", text }); }
     return out;
-  }, [meds, minute, unlocked, mine, srv, pageKey, page, inSheet, unsaved, say, rot, JSON.stringify(checked)]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [minute, unlocked, mine, srv, pageKey, page, inSheet, unsaved, say, rot, JSON.stringify(checked)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // New page or section: rotate its tips so each visit shows something different.
   useEffect(() => {
@@ -350,12 +326,12 @@ export default function Helper({ page }: { page: string }) {
     if (fresh >= 0 && !inSheet && !chat) { setIdx(fresh); setTucked(false); ls.set(TUCK, "0"); setWave((w) => w + 1); }
   }, [tips, inSheet, chat]);
 
-  const tip = tips[Math.min(idx, tips.length - 1)];
+  const tip: Tip = tips[Math.min(idx, tips.length - 1)] || { id: "none", mood: "happy", text: "" };
   const alerts = tips.filter((t) => t.mood === "alert").length;
   // Never cover the unlock card (names, PIN pad and Unlock button): stay small there until the buddy is tapped.
   const lockCard = (!srv && page === "home") || !!document.querySelector(".unlock");
   // Never sit on top of a button, link or text box: stay small while one is under the tip bubble, and pop back up when it's clear.
-  const showBubble = !tucked && !chat && (peek || (!lockCard && !blocked));
+  const showBubble = tips.length > 0 && !tucked && !chat && (peek || (!lockCard && !blocked));
   const mood: Mood = chat ? chatMood : !showBubble ? (alerts ? "alert" : "happy") : tip.mood;
 
   // ---- expressions: talking, reactions, idle life, eyes that follow taps and scrolling ----
@@ -574,7 +550,7 @@ export default function Helper({ page }: { page: string }) {
           </div>
         </div>
       )}
-      <button className="helper-buddy" ref={buddyRef} key={"b" + wave} onClick={showBubble ? openChat : show} aria-label={showBubble ? "Ask Scribe a question" : "Open Scribe" + (alerts ? ", " + alerts + " thing" + (alerts === 1 ? "" : "s") + " need attention" : "")}>
+      <button className="helper-buddy" ref={buddyRef} key={"b" + wave} onClick={showBubble ? openChat : tips.length ? show : openChat} aria-label={showBubble ? "Ask Scribe a question" : "Open Scribe" + (alerts ? ", " + alerts + " thing" + (alerts === 1 ? "" : "s") + " need attention" : "")}>
         <Buddy expr={expr} talking={mouth} idle={idleOn} look={eyes} />
         {!showBubble && alerts > 0 && <span className="helper-badge">{alerts}</span>}
       </button>
