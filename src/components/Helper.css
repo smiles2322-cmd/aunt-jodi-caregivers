@@ -123,7 +123,7 @@ body:has(.helper) .app, body:has(.helper-chat) .app { padding-bottom: calc(env(s
 
 /* idle life */
 
-@keyframes pen-bounce { 0%, 100% { transform: translateY(0) scale(1, 1); } 25% { transform: translateY(0) scale(1.07, .93); } 50% { transform: translateY(-7px) scale(.95, 1.07); } 72% { transform: translateY(0) scale(1.06, .94); } 86% { transform: scale(.99, 1.01); } }
+@keyframes pen-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 @keyframes pen-shadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(.75); opacity: .6; } }
 @keyframes pen-blink { 0%, 91%, 100% { transform: scaleY(var(--lid, 0)); } 95% { transform: scaleY(1); } }
 @keyframes pen-sway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-3deg); } 70% { transform: rotate(3deg); } }
