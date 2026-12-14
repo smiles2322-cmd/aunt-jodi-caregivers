@@ -13,7 +13,7 @@ export const CHECKLIST_SECTIONS: ChecklistSection[] = [
     items: [
       "Check on Aunt Jodi regularly and make sure she is comfortable and safe.",
       "Check Aunt Jodi hourly for bowel movements and provide cleaning and care as needed.",
-      "Empty the catheter drainage bag as needed.",
+      "Check the moisture wick system and change it as needed. Aunt Jodi uses the moisture wick system and no longer has a catheter.",
       "Check the water level in the oxygen humidifier bottle and refill as directed.",
       "Refill Aunt Jodi's drinking water and keep it within reach.",
       "Provide comfort medications as needed, following hospice medication orders.",
@@ -62,7 +62,7 @@ export const CHECKLIST_SECTIONS: ChecklistSection[] = [
       "Empty the trash.",
       "Sweep and mop the floor in Aunt Jodi's room.",
       "Dust the room and nearby surfaces.",
-      "Empty the catheter drainage bag as needed and record output if required by the care plan.",
+      "Check the moisture wick system, change it as needed, and record output if required by the care plan.",
       "Check the water level in the oxygen humidifier bottle and refill as directed.",
       "Refill Aunt Jodi's drinking water.",
       "Wash Aunt Jodi's laundry if there is any.",

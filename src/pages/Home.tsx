@@ -275,6 +275,11 @@ function UnlockedHome({ go }: { go: (p: string) => void }) {
 
       <MedStatus open={() => { sessionStorage.setItem("ajc-care-view", "meds"); go("care"); }} />
 
+      <section className="card care-notes" data-care-notes>
+        <div className="card-head"><h3>Care notes</h3><span className="chip soft">Standing care info</span></div>
+        <p>Aunt Jodi no longer has a catheter. She uses the moisture wick system.</p>
+      </section>
+
       <Schedule />
 
       <section className="card">
