@@ -153,7 +153,12 @@ textarea:focus, input:focus { border-color: var(--clay); box-shadow: 0 0 0 4px r
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--mute); }
 .field input[type="range"] { accent-color: var(--clay); }
 .sigpad { border: 1px solid var(--line); border-radius: 16px; background: #FFFEFB; overflow: hidden; }
-.sigpad canvas { display: block; width: 100%; height: 150px; touch-action: none; background: repeating-linear-gradient(0deg, transparent 0 29px, rgba(205, 187, 168, .18) 29px 30px); }
+.sigpad canvas { display: block; width: 100%; height: min(42dvh, 280px); touch-action: none; background: repeating-linear-gradient(0deg, transparent 0 29px, rgba(205, 187, 168, .18) 29px 30px); }
+.sig-locked { display: flex; align-items: center; min-height: 72px; padding: 10px 14px; border-radius: 14px; background: var(--cream); }
+.sig-locked img { height: 56px; max-width: 100%; object-fit: contain; }
+.sign-sheet { position: fixed; inset: 0; z-index: 70; background: var(--paper); display: flex; align-items: center; justify-content: center; padding: 16px; overscroll-behavior: contain; touch-action: none; }
+.sign-sheet-in { width: 100%; max-width: 34rem; display: flex; flex-direction: column; gap: 12px; }
+.sign-sheet-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
 .sigpad-line { display: flex; justify-content: space-between; padding: 8px 14px; border-top: 1px dashed #D8C7B4; font-size: 12px; color: var(--taupe); text-transform: uppercase; letter-spacing: .08em; }
 .sig-preview { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 14px; background: var(--cream); min-height: 64px; }
 .sig-preview img { height: 48px; max-width: 70%; object-fit: contain; }

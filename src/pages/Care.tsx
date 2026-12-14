@@ -62,7 +62,6 @@ function CareUnlocked() {
   const shown = (item: string) => isDay || !DAY_ONLY_ITEMS.includes(item);
   const TOTAL = ALL_TOTAL - (isDay ? 0 : DAY_ONLY_ITEMS.length);
   const [initials, setInitials] = useState(mine.initials || "");
-  const [sig, setSig] = useState(mine.signature_img || "");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [vouch, setVouch] = useState(false);
@@ -92,7 +91,8 @@ function CareUnlocked() {
     for (const k of keys) { if (on) next[k] = true; else delete next[k]; }
     save(next);
   };
-  const saveSig = () => act("profile", { initials: initials.trim(), signature: sig }).then(() => setErr("")).catch((e) => setErr(errText(e)));
+  const saveSig = () => act("profile", { initials: initials.trim(), signature: mine.signature_img || "" }).then(() => setErr("")).catch((e) => setErr(errText(e)));
+  const saveNewSig = (signature: string) => act("profile", { initials: initials.trim(), signature });
 
   async function sign() {
     setErr("");
@@ -126,7 +126,7 @@ function CareUnlocked() {
         <div className="card-head"><h3>Sign and add initials</h3>{savedInit && <span className="chip ok">Saved: {savedInit}</span>}</div>
         <p className="muted">Do this once. Then the checklist can be signed with one tap.</p>
         <input type="text" value={initials} maxLength={5} onChange={(e) => setInitials(e.target.value.toUpperCase())} placeholder="Initials" aria-label="Initials" />
-        <SignaturePad value={sig} onChange={setSig} />
+        <SignaturePad saved={mine.signature_img} onSave={saveNewSig} />
         <button className="btn primary" onClick={saveSig}><IPen /> Save signature and initials</button>
         <p className="small muted">{savedInit ? `Saved: ${savedInit}` : "No initials saved yet."}</p>
       </section>
