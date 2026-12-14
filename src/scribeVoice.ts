@@ -7,7 +7,6 @@ export const SCRIBE_CLIPS: Record<string, string> = {
  "The Care notes card has standing care info. Give it a quick read each shift.": "e370c24d7a80.mp3",
  "Need someone fast? The Call card has the numbers you need.": "82e6b3bf8639.mp3",
  "The On now card shows who is on shift right now.": "a777dbf19c31.mp3",
- "Tap me any time and ask a question, like \"how do I clock out\".": "60693186ca50.mp3",
  "Welcome! Pick your name and type your PIN. Then you can clock in, write your update, and sign your checklist.": "f160c4603692.mp3",
  "Typed something and got locked out? Unsaved words stay on this phone until you unlock and tap Save.": "5eadcc0e739c.mp3",
  "Choose your own PIN, 4 to 6 digits. Pick something easy for you and hard for others to guess.": "07d9af8b978a.mp3",
