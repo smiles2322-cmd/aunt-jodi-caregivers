@@ -1,4 +1,4 @@
-// Scribe's recorded lines (Kokoro, free and Apache-2.0, voice am_michael). Keyed by the exact line text.
+// Scribe's recorded lines (Kokoro, free and Apache-2.0, voice am_puck). Keyed by the exact line text.
 // If a line's wording changes, it simply has no recording and Scribe uses the built-in voice instead.
 export const SCRIBE_CLIPS: Record<string, string> = {
  "Write what happened this shift in the Updates box, then tap Save so the team can read it.": "40d60e616aa7.mp3",
