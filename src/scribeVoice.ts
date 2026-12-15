@@ -117,7 +117,8 @@ export const SCRIBE_CLIPS: Record<string, string> = {
  "Don't forget: clean the microwave and dust the ceiling fan.": "32c59f6e8d9d.mp3",
  "Don't forget: clean the microwave and dust the ceiling fan. Day shift: take the bag out of the big trash can and put it in the blue trash can outside.": "d589d32dafda.mp3",
  "Don't forget: empty all trash cans into the big one, clean the microwave and dust the ceiling fan.": "8d9d49b08fcd.mp3",
- "Don't forget: empty all trash cans into the big one, clean the microwave and dust the ceiling fan. Day shift: take the bag out of the big trash can and put it in the blue trash can outside.": "1e0055f55529.mp3"
+ "Don't forget: empty all trash cans into the big one, clean the microwave and dust the ceiling fan. Day shift: take the bag out of the big trash can and put it in the blue trash can outside.": "1e0055f55529.mp3",
+ "Hello there, my name is Scribe! I give tips about the app, and I can answer any questions you have about the app. Just tap me to ask.": "2db8a08646d0.mp3",
 };
 
 // Carols for Scribe's Christmas singing (public domain tunes and words). Kokoro am_michael speaks each line in rhythm over a music box melody made for this app.

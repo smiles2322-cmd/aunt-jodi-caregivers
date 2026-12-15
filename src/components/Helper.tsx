@@ -18,7 +18,10 @@ type Mood = "happy" | "alert" | "thinking";
 type Tip = { id: string; mood: Mood; face?: Expr; text: string; sit?: boolean; go?: { tab: string; label: string; sub?: string; subLabel?: string } };
 type P = [string, Expr?];
 
-const TUCK = "ajc-helper-tucked", ROT = "ajc-helper-rot", SAY = "ajc-helper-say", MUTE = "ajc-helper-muted";
+const TUCK = "ajc-helper-tucked", ROT = "ajc-helper-rot", SAY = "ajc-helper-say", MUTE = "ajc-helper-muted", INTRO = "ajc-helper-intro";
+/** Scribe introduces himself: the very first tip a caregiver sees on this phone, then one tip in the normal rotation, at most once a day. */
+const INTRO_TIP = "Hello there, my name is Scribe! I give tips about the app, and I can answer any questions you have about the app. Just tap me to ask.";
+const introMode = (): "first" | "rotate" | "off" => { const at = Number(ls.get(INTRO) || 0) || 0; return !at ? "first" : Date.now() - at > 24 * 3600e3 ? "rotate" : "off"; };
 const HOUSE = ["Empty all trash cans into the big trash can.", "Clean the microwave.", "Dust the ceiling fan."];
 const PASS = 80;
 const ckey = (sec: string, i: number) => sec + "|" + i;
@@ -194,6 +197,7 @@ export default function Helper({ page }: { page: string }) {
 
   const [say, setSay] = useState(getSay);
   const [rot, setRot] = useState(() => getRot(pageKey));
+  const [intro, setIntro] = useState(introMode);
   const [tucked, setTucked] = useState(() => ls.get(TUCK) === "1");
   const [chat, setChat] = useState(false);
   const [chatMood, setChatMood] = useState<Mood>("happy");
@@ -259,17 +263,21 @@ export default function Helper({ page }: { page: string }) {
       out.push({ id: "trainprog", mood: "happy", face: passed === TRAINING.length ? "cheer" : "happy", text: passed === TRAINING.length ? "All required training is complete. Great job!" : pick("trainprog", say, ["You've passed " + passed + " of " + TRAINING.length + " required trainings.", passed + " of " + TRAINING.length + " trainings done. Keep going!"]) });
     }
     // Rotating page tips: start where the last visit left off.
-    const pool = POOLS[pageKey] || POOLS.home;
-    const r = rot % pool.length;
+    let pool = POOLS[pageKey] || POOLS.home;
+    // Scribe's introduction: first on his first appearance, then one of the rotating tips. Not on screens that have no tips, and not in pop-up windows.
+    const hasIntro = pool.length > 0 && !inSheet && intro !== "off";
+    if (hasIntro && intro === "first") out.unshift({ id: "intro", mood: "happy", face: "happy", text: INTRO_TIP }); // first of all, ahead of any reminder
+    else if (hasIntro) pool = [...pool, [INTRO_TIP, "happy"]];
+    const r = pool.length ? rot % pool.length : 0;
     for (let i = 0; i < pool.length; i++) { const k = (r + i) % pool.length; const [text, f] = pool[k]; out.push({ id: pageKey + "#" + k, mood: f === "thinking" ? "thinking" : "happy", face: f || "gentle", text }); }
     return out;
-  }, [minute, unlocked, mine, srv, pageKey, page, inSheet, unsaved, say, rot, JSON.stringify(checked)]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [minute, unlocked, mine, srv, pageKey, page, inSheet, unsaved, say, rot, intro, JSON.stringify(checked)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // New page or section: rotate its tips so each visit shows something different.
   useEffect(() => {
     if (lastKey.current === pageKey) return;
     lastKey.current = pageKey;
-    bumpRot(pageKey); bumpSay(); setSay(getSay()); setRot(getRot(pageKey)); setIdx(0); setPeek(false); setWave((w) => w + 1);
+    bumpRot(pageKey); bumpSay(); setSay(getSay()); setRot(getRot(pageKey)); setIntro(introMode()); setIdx(0); setPeek(false); setWave((w) => w + 1);
   }, [pageKey]);
 
   // Come back on its own when something new needs attention.
@@ -421,6 +429,8 @@ export default function Helper({ page }: { page: string }) {
     talkT.current = window.setTimeout(() => setTalking(false), Math.min(2600, 700 + text.length * 20));
     speak(text);
   };
+  // Remember when the introduction was shown, so it is not repeated until tomorrow.
+  useEffect(() => { if (showBubble && tip.text === INTRO_TIP) ls.set(INTRO, String(Date.now())); }, [showBubble, tip.id, tip.text]);
   useEffect(() => {
     if (!showBubble) { if (!chat) { setTalking(false); stopVoice(); } return; }
     startTalk(tip.text);
@@ -453,8 +463,8 @@ export default function Helper({ page }: { page: string }) {
   const next = () => { setIdx((i) => (i + 1) % tips.length); if (!tip.sit) bumpRot(pageKey); setWave((w) => w + 1); };
   const tuck = () => { setTucked(true); setPeek(false); ls.set(TUCK, "1"); };
   const openChat = () => { setChatMood("happy"); setChat(true); setWave((w) => w + 1); };
-  const closeChat = () => { setChat(false); bumpRot(pageKey); bumpSay(); setSay(getSay()); setRot(getRot(pageKey)); setIdx(0); };
-  const show = () => { bumpRot(pageKey); bumpSay(); setSay(getSay()); setRot(getRot(pageKey)); setTucked(false); setPeek(true); ls.set(TUCK, "0"); setIdx(0); setWave((w) => w + 1); };
+  const closeChat = () => { setChat(false); bumpRot(pageKey); bumpSay(); setSay(getSay()); setRot(getRot(pageKey)); setIntro(introMode()); setIdx(0); };
+  const show = () => { bumpRot(pageKey); bumpSay(); setSay(getSay()); setRot(getRot(pageKey)); setIntro(introMode()); setTucked(false); setPeek(true); ls.set(TUCK, "0"); setIdx(0); setWave((w) => w + 1); };
 
   useEffect(() => {
     let raf = 0;
