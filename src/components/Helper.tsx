@@ -5,7 +5,10 @@ import { CHECKLIST_SECTIONS, DAY_ONLY_ITEMS, isDayShiftStart, TRAINING } from ".
 import { ct } from "../tz";
 import HelperChat, { navTo, AppHelpContact } from "./HelperChat";
 import "./Helper.css";
-import { SCRIBE_CLIPS } from "../scribeVoice";
+import { SCRIBE_CLIPS, SCRIBE_CAROLS } from "../scribeVoice";
+import { ACT_BY_ID, nextAct } from "../scribe/acts";
+import { currentSeason, previewParams, type SeasonId } from "../scribe/season";
+import Hat from "../scribe/Hat";
 
 /** A friendly, free, on-device helper (plain app logic, no AI service).
  *  It shows on every page with rotating tips for that page, speaks up on its own when something
@@ -40,7 +43,6 @@ const MENU_COMMON: P[] = [
 const POOLS: Record<string, P[]> = {
   "home": [
     ["Write what happened this shift in the Updates box, then tap Save so the team can read it."],
-    ["Turn on arrival tracking in the Here card, and the app can clock you in when you reach Aunt Jodi's home while it's open and unlocked."],
     ["The Care notes card has standing care info. Give it a quick read each shift."],
     ["Need someone fast? The Call card has the numbers you need.", "thinking"],
     ["The On now card shows who is on shift right now."],
@@ -48,7 +50,6 @@ const POOLS: Record<string, P[]> = {
     ["Emergency training is required for every caregiver. We have all had it, but so Jodi has peace of mind, the Training tab is where each of us shows we can respond the right way in an emergency.", "happy"],
   ],
   "home-locked": [
-    ["Welcome! Pick your name and type your PIN. Then you can clock in, write your update, and sign your checklist.", "happy"],
     ["Typed something and got locked out? Unsaved words stay on this phone until you unlock and tap Save.", "thinking"],
   ],
   "pin": [
@@ -143,48 +144,6 @@ function useWatch() {
   return typing;
 }
 
-// ---- Scribe's voice: the browser's free built-in speech. No service, no keys, nothing hosted. ----
-const synth = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined" ? window.speechSynthesis : null;
-let primed = false;
-let voicePick: SpeechSynthesisVoice | null | undefined;
-// Pick the most natural free voice this phone or computer already has.
-const NOVELTY = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy|grandma|grandpa|rocko|shelley|sandy|reed|eddy|flo/i;
-const NICE = /samantha|ava|allison|zoe|nicky|evan|tom|susan|google us english|aria|jenny|guy|michelle|libby|sonia|emma|ana\b/i;
-function voiceScore(v: SpeechSynthesisVoice) {
-  const id = v.name + " " + v.voiceURI;
-  if (NOVELTY.test(v.name)) return -100;
-  let sc = 0;
-  if (/^en[-_]US/i.test(v.lang)) sc += 30; else if (/^en/i.test(v.lang)) sc += 10; else return -50;
-  if (/natural|neural/i.test(id)) sc += 40;
-  if (/premium/i.test(id)) sc += 35;
-  if (/enhanced/i.test(id)) sc += 30;
-  if (/online|network/i.test(id)) sc += 15;
-  if (NICE.test(v.name)) sc += 20;
-  if (/compact|eloquence/i.test(id)) sc -= 20;
-  return sc;
-}
-function pickVoice() {
-  if (!synth) return null;
-  if (voicePick !== undefined) return voicePick;
-  let vs: SpeechSynthesisVoice[] = [];
-  try { vs = synth.getVoices() || []; } catch { /* */ }
-  if (!vs.length) return null; // voices not loaded yet; try again next time
-  const best = vs.map((v) => ({ v, sc: voiceScore(v) })).filter((x) => x.sc > 0).sort((a, b) => b.sc - a.sc)[0];
-  voicePick = best ? best.v : null;
-  return voicePick;
-}
-if (synth) { try { synth.addEventListener?.("voiceschanged", () => { voicePick = undefined; }); } catch { /* */ } }
-/** Make tip text sound natural: no emoji or symbols, times read right, never a PIN. */
-function speakable(text: string) {
-  let t = text
-    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}]/gu, " ")
-    .replace(/\b(\d{1,2}):(\d{2})\s*([AaPp])\.?\s*[Mm]\b\.?/g, (_m, h: string, mm: string, ap: string) => (mm === "00" ? h : h + ":" + mm) + " " + ap.toUpperCase() + "M")
-    .replace(/\s*·\s*/g, ", ")
-    .replace(/\s*&\s*/g, " and ")
-    .replace(/[*#_~^|<>[\]{}•→←↑↓✓✔✗“”"]/g, " ");
-  if (/\bpins?\b/i.test(t)) t = t.replace(/\b\d{4,8}\b/g, " ");
-  return t.replace(/\s+/g, " ").trim();
-}
 /** Speaker icon for the Mute Scribe / Unmute Scribe button. */
 export function SpeakerIcon({ muted }: { muted: boolean }) {
   return (
@@ -195,11 +154,6 @@ export function SpeakerIcon({ muted }: { muted: boolean }) {
         : <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />}
     </svg>
   );
-}
-function primeSpeech() {
-  if (!synth || primed) return;
-  primed = true;
-  try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; synth.speak(u); } catch { /* fail silently */ }
 }
 // ---- Scribe's recorded voice: fixed lines recorded once with Kokoro and shipped in /scribe-voice. ----
 const SILENT = "data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0UAAAAOAAADTGF2ZjYxLjcuMTAzAAAAAAAAAAAAAAD/84TAAAAAAAAAAAAASW5mbwAAAA8AAAAHAAADYABVVVVVVVVVVVVVVVVVVXFxcXFxcXFxcXFxcXFxjo6Ojo6Ojo6Ojo6Ojo6qqqqqqqqqqqqqqqqqqqrHx8fHx8fHx8fHx8fHx+Pj4+Pj4+Pj4+Pj4+Pj//////////////////8AAAAATGF2YzYxLjE5AAAAAAAAAAAAAAAAJAQgAAAAAAAAA2CZUOnQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/80TEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy7/80TEUwAAA0gAAAAAMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy7/80TEpgAAA0gAAAAAMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy7/80TErAAAA0gAAAAAMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy7/80TErAAAA0gAAAAAMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80TErAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80TErAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=";
@@ -282,7 +236,7 @@ export default function Helper({ page }: { page: string }) {
         const toEnd = end - now, id = "endshift|" + open.id, n = left + " checklist item" + (left === 1 ? "" : "s"), are = left === 1 ? " is" : " are", need = left === 1 ? " needs" : " need";
         if (left > 0 && toEnd <= 60 * 60000) out.push({ id, mood: "alert", face: "alert", sit: true, go: checkGo, text: toEnd > 0
           ? pick(id, say, ["About " + mins(toEnd) + " minutes left in your shift, and " + n + are + " still open. Check them off before you clock out.", "Almost done! " + n + are + " still open with about " + mins(toEnd) + " minutes to go.", "Before you head out, " + n + need + " a check on the Care tab."])
-          : pick(id, say, ["Your shift is wrapping up, and " + n + are + " still open on the Care tab.", "Before you clock out, " + n + need + " a check on the Care tab."]) });
+          : pick(id, say, ["Your shift is wrapping up, and " + n + are + " still open on the Care tab."]) });
         if (houseLeft.length && (page === "home" || pageKey === "care-checklist")) {
           const bits: string[] = [];
           if (houseLeft.includes(HOUSE[0])) bits.push("empty all trash cans into the big one");
@@ -369,25 +323,30 @@ export default function Helper({ page }: { page: string }) {
     addEventListener("pointerdown", down, { passive: true }); addEventListener("scroll", sc, { passive: true }); document.addEventListener("input", typed);
     return () => { clearTimeout(t1); clearTimeout(t2); cancelAnimationFrame(raf); removeEventListener("pointerdown", down); removeEventListener("scroll", sc); document.removeEventListener("input", typed); };
   }, []);
-  // Idle life every few seconds, so it never sits still.
+  // Scribe never stops: all day, on every screen, he picks his next action at random from a big pool (never the same one twice in a row).
+  // The season (set by the date in Chicago, see scribe/season.ts) decides his hat and his seasonal actions.
+  const season = useMemo(() => currentSeason(), [minute]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (reduced) return;
-    const IDLES = ["look", "brows", "tap", "scribble", "stretch", "nod", "look", "brows", "scribble"];
+    const pv = previewParams();
     const ts: number[] = [];
-    let alive = true;
-    const loop = () => {
-      ts.push(window.setTimeout(() => {
+    let alive = true, last = "";
+    const run = () => {
+      if (!alive) return;
+      const a = (pv.act && ACT_BY_ID[pv.act]) || nextAct(season, last);
+      last = a.id; setIdle(a.id);
+      if (a.id === "look") { setLook({ x: -2.8, y: -0.6 }); ts.push(window.setTimeout(() => setLook({ x: 2.8, y: -0.6 }), 650), window.setTimeout(() => setLook(null), 1400)); }
+      const finish = () => {
         if (!alive) return;
-        const p = IDLES[Math.floor(Math.random() * IDLES.length)];
-        setIdle(p);
-        if (p === "look") { setLook({ x: -2.8, y: -0.6 }); ts.push(window.setTimeout(() => setLook({ x: 2.8, y: -0.6 }), 650), window.setTimeout(() => setLook(null), 1400)); }
-        ts.push(window.setTimeout(() => setIdle(""), 1750));
-        loop();
-      }, 3200 + Math.random() * 2800));
+        if (carolLive.current) { ts.push(window.setTimeout(finish, 400)); return; } // let a carol finish
+        setIdle("");
+        ts.push(window.setTimeout(run, 400 + Math.random() * 900));
+      };
+      ts.push(window.setTimeout(finish, a.ms));
     };
-    loop();
+    ts.push(window.setTimeout(run, pv.act ? 700 : 1500 + Math.random() * 1500));
     return () => { alive = false; ts.forEach(clearTimeout); };
-  }, [reduced]);
+  }, [reduced, season]);
   // Excited wave when it appears; a talking mouth while a new tip comes in.
   useEffect(() => {
     if (showBubble && !prevShow.current) setReact("wave");
@@ -400,17 +359,17 @@ export default function Helper({ page }: { page: string }) {
   }, [react]);
   // Scribe says the text out loud. The mouth keeps moving while the voice is playing and stops when it ends.
   const [voice, setVoice] = useState<"none" | "pending" | "playing" | "done">("none");
-  const utter = useRef<SpeechSynthesisUtterance | null>(null);
   const talkT = useRef<number | undefined>(undefined);
   const clipTok = useRef(0);
+  const carolLive = useRef(false);
+  const carolN = useRef(0);
   const stopClip = () => {
-    clipTok.current++;
+    clipTok.current++; carolLive.current = false;
     if (player) { try { player.onplaying = null; player.onended = null; player.onerror = null; player.pause(); } catch { /* */ } }
   };
   const stopVoice = () => {
-    utter.current = null; setVoice("none");
+    setVoice("none");
     stopClip();
-    if (synth) { try { synth.cancel(); } catch { /* */ } }
   };
   // Mute Scribe: saved on this phone. The mouth still moves when muted, just silently.
   const [muted, setMuted] = useState(() => ls.get(MUTE) === "1");
@@ -420,48 +379,41 @@ export default function Helper({ page }: { page: string }) {
     mutedRef.current = m; setMuted(m); ls.set(MUTE, m ? "1" : "0");
     if (m) stopVoice();
   };
-  // A line with a recording plays the recording; anything else (live details, chat answers) uses the built-in voice.
+  // Scribe only ever speaks with his own recorded voice (Kokoro, am_michael). A line with no recording, or a recording that
+  // cannot play, stays silent: the phone's built-in robot voice is never used.
   const speak = (text: string) => {
     if (mutedRef.current) return;
     const file = SCRIBE_CLIPS[text];
-    if (file && player) playClip(text, file); else speakSynth(text);
+    if (file && player) playClip(file); else { stopClip(); setVoice("none"); }
   };
-  const playClip = (text: string, file: string) => {
+  const playClip = (file: string) => {
     if (!player) return;
-    stopClip(); utter.current = null;
-    if (synth) { try { synth.cancel(); } catch { /* */ } }
+    stopClip();
     const tok = ++clipTok.current;
     const mine = () => clipTok.current === tok;
-    const fallback = () => { if (mine()) speakSynth(text); };
+    const quiet = () => { if (mine()) setVoice("none"); };
     player.onplaying = () => { if (mine()) { audioUnlocked = true; setVoice("playing"); } };
     player.onended = () => { if (mine()) setVoice("done"); };
-    player.onerror = () => fallback();
+    player.onerror = () => quiet();
     setVoice("pending");
     try {
       player.src = "/scribe-voice/" + file;
       const p = player.play();
-      if (p) p.catch((e: unknown) => { if ((e as { name?: string })?.name !== "AbortError") fallback(); });
-    } catch { fallback(); }
+      if (p) p.catch(() => quiet());
+    } catch { quiet(); }
   };
-  const speakSynth = (text: string) => {
+  // Tap Scribe while he is singing a carol and he sings it for you. Muted means silent. He never sings on his own.
+  const playCarol = () => {
+    if (!player) return;
     stopClip();
-    if (!synth || !primed || mutedRef.current) return;
-    const words = speakable(text);
-    try { synth.cancel(); } catch { /* */ }
-    if (!words) { utter.current = null; setVoice("none"); return; }
-    try {
-      const u = new SpeechSynthesisUtterance(words);
-      const v = pickVoice();
-      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-US";
-      u.pitch = 1.05; u.rate = 1;
-      const mine = () => utter.current === u;
-      u.onstart = () => { if (mine()) setVoice("playing"); };
-      u.onboundary = () => { if (mine()) setVoice("playing"); };
-      u.onend = () => { if (mine()) { utter.current = null; setVoice("done"); } };
-      u.onerror = () => { if (mine()) { utter.current = null; setVoice("done"); } };
-      utter.current = u; setVoice("pending");
-      synth.speak(u);
-    } catch { utter.current = null; setVoice("none"); }
+    const c = SCRIBE_CAROLS[(carolN.current++ + say) % SCRIBE_CAROLS.length];
+    const tok = ++clipTok.current;
+    const mine = () => clipTok.current === tok;
+    const end = () => { if (mine()) carolLive.current = false; };
+    carolLive.current = true;
+    player.onplaying = () => { if (mine()) audioUnlocked = true; };
+    player.onended = end; player.onerror = end;
+    try { player.src = "/scribe-voice/" + c.file; const p = player.play(); if (p) p.catch(end); } catch { end(); }
   };
   const startTalk = (text: string) => {
     setTalking(true);
@@ -474,13 +426,6 @@ export default function Helper({ page }: { page: string }) {
     startTalk(tip.text);
     return () => clearTimeout(talkT.current);
   }, [tip.id, wave, showBubble, chat]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Prime speech on the caregiver's first tap (iPhone and Safari need a tap first). Says nothing.
-  useEffect(() => {
-    if (!synth || primed) return;
-    const p = () => { primeSpeech(); document.removeEventListener("pointerdown", p, true); document.removeEventListener("keydown", p, true); };
-    document.addEventListener("pointerdown", p, true); document.addEventListener("keydown", p, true);
-    return () => { document.removeEventListener("pointerdown", p, true); document.removeEventListener("keydown", p, true); };
-  }, []);
   // Unlock the recorded voice on a tap (iPhone needs this once). Says nothing.
   useEffect(() => {
     if (!player || audioUnlocked) return;
@@ -497,11 +442,13 @@ export default function Helper({ page }: { page: string }) {
   const chatMoodIn = (m: Mood) => { setChatThink(true); setTimeout(() => { setChatThink(false); setChatMood(m); }, 1100); };
   // The face always matches the tip: raised brows, a knock on the glass and a point at the bubble for urgent tips, cheer for good news,
   // thinking for questions and search, a gentle smile for routine reminders.
+  // Some actions are whole faces: a wave hello, chin-thinking, a glass knock with a point, a cheer.
+  const actFace = !chat && !mouth && !react ? ACT_BY_ID[idle]?.face : undefined;
   let expr: Expr = chat ? (chatThink ? "thinking" : chatMood)
-    : !showBubble ? (alerts ? "alert" : "gentle")
+    : !showBubble ? (alerts ? "alert" : actFace || "gentle")
     : tip.face || (tip.mood === "thinking" ? "thinking" : "gentle");
   if (react === "wave" && (expr === "gentle" || expr === "happy")) expr = "wave";
-  const idleOn = !mouth && !react && (expr === "gentle" || expr === "happy") ? idle : "";
+  const idleOn = !mouth && !react && !chat && (expr === "gentle" || expr === "happy") ? idle : "";
   const eyes = look || (showBubble && !chat && expr !== "thinking" ? { x: -1.6, y: -1.9 } : null);
   const next = () => { setIdx((i) => (i + 1) % tips.length); if (!tip.sit) bumpRot(pageKey); setWave((w) => w + 1); };
   const tuck = () => { setTucked(true); setPeek(false); ls.set(TUCK, "1"); };
@@ -534,7 +481,7 @@ export default function Helper({ page }: { page: string }) {
     return () => { cancelAnimationFrame(raf); removeEventListener("scroll", onScroll); removeEventListener("resize", later); };
   });
 
-  if (chat) return <HelperChat page={page} say={say} onClose={closeChat} onMood={chatMoodIn} onSay={startTalk} muted={muted} onMute={toggleMute} face={<span className={"helper-face mood-" + mood} key={"f" + wave + mood}><Buddy expr={expr} talking={mouth} idle={idleOn} look={look} /></span>} />;
+  if (chat) return <HelperChat page={page} say={say} onClose={closeChat} onMood={chatMoodIn} onSay={startTalk} muted={muted} onMute={toggleMute} face={<span className={"helper-face mood-" + mood} key={"f" + wave + mood}><Buddy expr={expr} talking={mouth} idle={idleOn} look={look} season={season} /></span>} />;
   if (typing) return null; // never cover a text box or the keyboard
   return (
     <div className={"helper " + (showBubble ? "open" : "tucked mini") + (inSheet ? " mini in-sheet" : "") + " mood-" + mood + (scrolling ? " scrolling" : "")} role="complementary" aria-label="Scribe">
@@ -553,8 +500,8 @@ export default function Helper({ page }: { page: string }) {
           </div>
         </div>
       )}
-      <button className="helper-buddy" ref={buddyRef} key={"b" + wave} onClick={showBubble ? openChat : tips.length ? show : openChat} aria-label={showBubble ? "Ask Scribe a question" : "Open Scribe" + (alerts ? ", " + alerts + " thing" + (alerts === 1 ? "" : "s") + " need attention" : "")}>
-        <Buddy expr={expr} talking={mouth} idle={idleOn} look={eyes} />
+      <button className="helper-buddy" ref={buddyRef} key={"b" + wave} onClick={() => { if (idleOn === "carol" && !mutedRef.current && player) playCarol(); else if (showBubble) openChat(); else if (tips.length) show(); else openChat(); }} aria-label={showBubble ? "Ask Scribe a question" : "Open Scribe" + (alerts ? ", " + alerts + " thing" + (alerts === 1 ? "" : "s") + " need attention" : "")}>
+        <Buddy expr={expr} talking={mouth} idle={idleOn} look={eyes} season={season} />
         {!showBubble && alerts > 0 && <span className="helper-badge">{alerts}</span>}
       </button>
     </div>
@@ -575,13 +522,18 @@ const BROWS: Record<Expr, [string, string]> = {
 const star = (x: number, y: number, r: number) => "M" + x + " " + (y - r) + " Q" + x + " " + y + " " + (x + r) + " " + y + " Q" + x + " " + y + " " + x + " " + (y + r) + " Q" + x + " " + y + " " + (x - r) + " " + y + " Q" + x + " " + y + " " + x + " " + (y - r) + " Z";
 const INK = "#3A271D", TONGUE = "#E58F7A", GOLD = "#E0A458", CLAY = "#B5653F";
 
-function Buddy({ expr = "happy", talking = false, idle = "", look = null }: { expr?: Expr; talking?: boolean; idle?: string; look?: Look }) {
+function Buddy({ expr = "happy", talking = false, idle = "", look = null, season = "christmas" }: { expr?: Expr; talking?: boolean; idle?: string; look?: Look; season?: SeasonId }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const def: Look = expr === "thinking" ? { x: -2.2, y: -3.2 } : null;
-  const lx = (look || def)?.x ?? 0, ly = (look || def)?.y ?? 0;
+  const act = ACT_BY_ID[idle];
+  const sing = act?.mouth === "sing";
+  const lk = look || act?.eyes || def;
+  const lx = lk?.x ?? 0, ly = lk?.y ?? 0;
   const pr = 5;
   const [bl, br] = BROWS[expr];
-  const mouth = talking ? <g className="pen-talk"><ellipse cx="40" cy="64" rx="6.4" ry="5.8" fill={"url(#" + uid + "mouth)"} /><ellipse cx="40" cy="67.5" rx="3.6" ry="1.8" fill={TONGUE} /></g>
+  const mouth = talking || sing ? <g className="pen-talk"><ellipse cx="40" cy="64" rx="6.4" ry="5.8" fill={"url(#" + uid + "mouth)"} /><ellipse cx="40" cy="67.5" rx="3.6" ry="1.8" fill={TONGUE} /></g>
+    : act?.mouth === "yawn" ? <g><ellipse cx="40" cy="68" rx="6.4" ry="8.4" fill={"url(#" + uid + "mouth)"} /><ellipse cx="40" cy="74" rx="3.8" ry="2.4" fill={TONGUE} /></g>
+    : act?.mouth === "o" ? <g><ellipse cx="40" cy="66" rx="3.4" ry="4" fill={"url(#" + uid + "mouth)"} /></g>
     : expr === "alert" ? <g><path d="M30 61 Q40 73 50 61 Q40 64.5 30 61 Z" fill={"url(#" + uid + "mouth)"} /><ellipse cx="40" cy="66.4" rx="3.6" ry="1.6" fill={TONGUE} /></g>
     : expr === "gentle" ? <path d="M30.5 62.5 Q40 70.5 49.5 62.5" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" />
     : expr === "thinking" ? <path d="M32 66 q7 3 13 -2.6" stroke={INK} strokeWidth="2.8" fill="none" strokeLinecap="round" />
@@ -613,7 +565,7 @@ function Buddy({ expr = "happy", talking = false, idle = "", look = null }: { ex
     <circle cx={hx - 1.3} cy={hy - 1.5} r="1.3" fill="#fff" opacity=".8" />
   </>;
   return (
-    <svg className={"buddy-svg pen expr-" + expr + (talking ? " talking" : "") + (idle ? " idle-" + idle : "")} viewBox="-14 -16 108 132" width="90" height="110" aria-hidden="true">
+    <svg className={"buddy-svg pen expr-" + expr + (talking ? " talking" : "") + (sing ? " singing" : "") + (idle ? " idle-" + idle : "")} viewBox="-14 -16 108 132" width="90" height="110" aria-hidden="true">
       <defs>
         <radialGradient id={uid + "shadow"}><stop offset="0" stopColor="#3A271D" stopOpacity=".38" /><stop offset=".6" stopColor="#3A271D" stopOpacity=".16" /><stop offset="1" stopColor="#3A271D" stopOpacity="0" /></radialGradient>
         <linearGradient id={uid + "body"} x1="0" x2="1" y1="0" y2="0"><stop offset="0" stopColor="#E3CFB8" /><stop offset=".18" stopColor="#FFF8EE" /><stop offset=".34" stopColor="#FFFFFF" /><stop offset=".7" stopColor="#FBEEDD" /><stop offset=".92" stopColor="#E2C8AA" /><stop offset="1" stopColor="#D2B492" /></linearGradient>
@@ -638,7 +590,7 @@ function Buddy({ expr = "happy", talking = false, idle = "", look = null }: { ex
       {(expr === "cheer" || expr === "wave") && <g className="pen-sparkles">
         <path d={star(-6, 10, 7)} fill={GOLD} /><path d={star(86, 0, 6)} fill={CLAY} /><path d={star(-8, 48, 5)} fill={CLAY} /><path d={star(88, 52, 7)} fill={GOLD} />
       </g>}
-      {idle === "scribble" && <g className="pen-scribble"><path d="M52 113 q4 -7 8 0 t8 0 t8 0 t7 -1" stroke={CLAY} strokeWidth="2.4" fill="none" strokeLinecap="round" /><path d={star(89, 106, 4.5)} fill={GOLD} /></g>}
+      {act?.back?.()}
       <g className="pen-root">
         <g className="pen-tilt">
           <path d="M14.5 79 L65.5 79 Q66 83 63 86 L48 99 Q40 104 32 99 L17 86 Q14 83 14.5 79 Z" fill={u("wood")} />
@@ -660,6 +612,7 @@ function Buddy({ expr = "happy", talking = false, idle = "", look = null }: { ex
           <path d="M17.4 1 L17.4 26" stroke="#fff" strokeOpacity=".45" strokeWidth="1" strokeLinecap="round" />
           <circle cx="18" cy="29" r="2.8" fill={u("clip")} />
           <circle cx="17.2" cy="28.2" r=".9" fill="#fff" opacity=".6" />
+          <Hat season={season} uid={uid} />
           <g className="pen-face">
             <g className="pen-brows">
               <path d={bl} stroke={INK} strokeWidth="3.4" fill="none" strokeLinecap="round" />
@@ -670,12 +623,15 @@ function Buddy({ expr = "happy", talking = false, idle = "", look = null }: { ex
             <ellipse className="pen-cheek" cx="60.5" cy="60" rx="6" ry="3.8" fill={u("cheek")} />
             <g className="pen-mouth">{mouth}</g>
           </g>
-          <g className="pen-arm-l">{arm("M14 54 q-9 5 -8 15", 6, 69)}</g>
-          <g className="pen-arm-r">{arm("M66 52 q10 -6 9 -17", 75, 35)}</g>
+          {act?.under?.()}
+          <g className="pen-arm-l">{arm("M14 54 q-9 5 -8 15", 6, 69)}{act?.hl?.()}</g>
+          <g className="pen-arm-r">{arm("M66 52 q10 -6 9 -17", 75, 35)}{act?.hr?.()}</g>
+          {act?.over?.()}
           {(expr === "alert" || idle === "tap") && <g className="pen-knock" stroke={CLAY} strokeWidth="2.4" fill="none" strokeLinecap="round"><path d="M80 14 q6 6 0 12" /><path d="M85 10 q10 10 0 20" /><path d="M63 14 q-6 6 0 12" /></g>}
           {expr === "thinking" && <g className="pen-dots" fill={CLAY}><circle cx="72" cy="6" r="2.2" /><circle cx="79" cy="-1" r="3" /><circle cx="87" cy="-9" r="4" /></g>}
         </g>
       </g>
+      {act?.front?.()}
     </svg>
   );
 }

@@ -8,6 +8,7 @@ self.addEventListener("fetch", (e) => {
   const u = new URL(req.url);
   if (req.method !== "GET" || u.origin !== location.origin) return;
   if (u.pathname === "/api" || u.pathname.startsWith("/api/")) return;
+  if (u.pathname.startsWith("/scribe-voice/")) return; // let the browser stream his recorded voice itself (audio needs range requests)
   const isDoc = req.mode === "navigate" || req.destination === "document";
   e.respondWith(
     fetch(req, isDoc ? { cache: "no-store" } : undefined)

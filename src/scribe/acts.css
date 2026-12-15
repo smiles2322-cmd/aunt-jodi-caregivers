@@ -1,0 +1,197 @@
+/* Scribe's actions: every action is plain SVG shapes moved with CSS. Nothing here uses a service or an image file. */
+@keyframes ap-swing { from { transform: rotate(var(--a0, 0deg)); } to { transform: rotate(var(--a1, 0deg)); } }
+@keyframes ap-hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 22% { transform: translateY(0) scale(1.08, .9); } 55% { transform: translateY(calc(var(--h, 10px) * -1)) scale(.95, 1.07); } 85% { transform: translateY(0) scale(1.07, .93); } }
+@keyframes ap-squat { 0%, 100% { transform: translateY(0) scale(1, 1); } 40%, 60% { transform: translateY(9px) scale(1.12, .8); } }
+@keyframes ap-spinx { 0% { transform: scaleX(1); } 50% { transform: scaleX(-1); } 100% { transform: scaleX(1); } }
+@keyframes ap-flip { 0% { transform: translateY(0) rotate(0); } 45% { transform: translateY(-18px) rotate(-200deg); } 85% { transform: translateY(-3px) rotate(-340deg); } 100% { transform: translateY(0) rotate(-360deg); } }
+@keyframes ap-cart { 0% { transform: translate(-12px, 0) rotate(0); } 100% { transform: translate(12px, 0) rotate(360deg); } }
+@keyframes ap-glide { from { transform: translateX(-11px); } to { transform: translateX(11px); } }
+@keyframes ap-sneeze { 0%, 18% { transform: rotate(0); } 38% { transform: rotate(-9deg) translateY(-2px); } 52% { transform: rotate(10deg) translateY(3px) scale(1.04); } 70% { transform: rotate(2deg); } 100% { transform: rotate(0); } }
+@keyframes ap-yawn { 0%, 100% { transform: rotate(0); } 35%, 70% { transform: rotate(-6deg); } }
+@keyframes ap-throwarm { 0%, 100% { transform: rotate(-45deg); } 35% { transform: rotate(-62deg); } 50% { transform: rotate(75deg); } 70% { transform: rotate(40deg); } }
+@keyframes ap-look { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-2.8px, -.6px); } 70% { transform: translate(2.8px, -.6px); } }
+
+/* ---- prop motions ---- */
+.a-pop { transform-box: fill-box; transform-origin: 50% 100%; animation: ap-pop .5s cubic-bezier(.3, 1.6, .5, 1) var(--d, 0s) both; }
+@keyframes ap-pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.a-spark { transform-box: fill-box; transform-origin: 50% 50%; animation: pen-spark 1.1s ease-in-out var(--d, 0s) infinite; }
+.a-float { opacity: 0; animation: ap-float 2.2s ease-out var(--d, 0s) infinite; }
+@keyframes ap-float { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(var(--fy, -20px)); } }
+.a-fall { opacity: 0; animation: ap-fall 3.2s linear var(--d, 0s) infinite; }
+@keyframes ap-fall { 0% { opacity: 0; transform: translateY(0) rotate(0); } 10% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; transform: translateY(124px) rotate(200deg); } }
+.a-drop { opacity: 0; animation: ap-drop 1.3s ease-in var(--d, 0s) infinite; }
+@keyframes ap-drop { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(var(--fy, 34px)); } }
+.a-draw { stroke-dasharray: 100; stroke-dashoffset: 100; animation: ap-draw 1.5s ease-out var(--d, 0s) forwards; }
+@keyframes ap-draw { to { stroke-dashoffset: 0; } }
+.a-fadein { opacity: 0; animation: ap-fadein .7s ease-out var(--d, 0s) forwards; }
+@keyframes ap-fadein { to { opacity: 1; } }
+.a-twinkle { animation: ap-twinkle 1s ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes ap-twinkle { from { opacity: .3; } to { opacity: 1; } }
+.a-orbit { transform-origin: 80px 52px; animation: ap-rot 1.15s linear infinite; }
+@keyframes ap-rot { to { transform: rotate(360deg); } }
+.a-grow { transform-box: fill-box; transform-origin: 50% 100%; animation: ap-grow 1.4s ease-out var(--d, 0s) both; }
+@keyframes ap-grow { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+.a-sway { transform-box: fill-box; transform-origin: 50% 0; animation: ap-swing 1.5s ease-in-out infinite alternate; --a0: -6deg; --a1: 6deg; }
+.a-swing { transform-origin: var(--o, 84px 24px); animation: ap-swing 1.1s ease-in-out infinite alternate; --a0: calc(var(--r, 10deg) * -1); --a1: var(--r, 10deg); }
+.a-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: ap-flame .45s ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes ap-flame { from { transform: scale(.9, .92) skewX(-4deg); } to { transform: scale(1.08, 1.12) skewX(4deg); } }
+.a-glow { animation: ap-twinkle 1.3s ease-in-out infinite alternate; }
+.a-slide { animation: ap-slide 1.9s ease-in infinite; }
+@keyframes ap-slide { 0% { transform: translate(0, 0) rotate(26deg); opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(24px, 13px) rotate(26deg); opacity: 0; } }
+.a-throw { animation: ap-throw 1.8s ease-in infinite; }
+@keyframes ap-throw { 0% { transform: translate(0, 0); opacity: 1; } 40% { transform: translate(calc(var(--tx, 16px) * .5), calc(var(--ty, 26px) * .3 - 10px)); opacity: 1; } 72% { transform: translate(var(--tx, 16px), var(--ty, 26px)); opacity: 1; } 73%, 100% { transform: translate(var(--tx, 16px), var(--ty, 26px)); opacity: 0; } }
+.a-splat { opacity: 0; animation: ap-splat 1.8s linear infinite; }
+@keyframes ap-splat { 0%, 70% { opacity: 0; } 76%, 96% { opacity: 1; } 100% { opacity: 0; } }
+.a-fly { animation: ap-fly 4s linear both; }
+@keyframes ap-fly { from { transform: translateX(0); } to { transform: translateX(165px); } }
+.a-plane { animation: ap-plane 2.4s ease-out infinite; }
+@keyframes ap-plane { 0% { transform: translate(74px, 36px) rotate(-30deg); opacity: 0; } 15% { opacity: 1; } 50% { transform: translate(90px, 8px) rotate(-60deg); opacity: 1; } 100% { transform: translate(48px, -28px) rotate(-150deg); opacity: 0; } }
+.a-flutter { animation: ap-flutter 4.2s ease-in-out infinite; }
+@keyframes ap-flutter { 0%, 100% { transform: translate(76px, 70px); } 25% { transform: translate(88px, 40px); } 50% { transform: translate(70px, 22px); } 75% { transform: translate(90px, 56px); } }
+.a-wings { transform-box: fill-box; transform-origin: 50% 50%; animation: ap-wings .22s ease-in-out infinite alternate; }
+@keyframes ap-wings { from { transform: scaleX(1); } to { transform: scaleX(.35); } }
+.a-bounce { transform-box: fill-box; transform-origin: 50% 100%; animation: ap-ball 1s ease-in infinite; }
+@keyframes ap-ball { 0%, 100% { transform: translateY(0) scale(1.12, .86); } 45% { transform: translateY(-24px) scale(.96, 1.04); } 90% { transform: translateY(0) scale(1, 1); } }
+.a-hopup { animation: ap-hopup 1.4s ease-out var(--d, 0s) infinite; }
+@keyframes ap-hopup { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-12px); } 70% { transform: translateY(-2px); } }
+.a-clink { animation: ap-clink 1.8s ease-in-out infinite; }
+@keyframes ap-clink { 0%, 100% { transform: translateX(7px); } 38%, 52% { transform: translateX(-9px); } }
+.a-digit { opacity: 0; animation: ap-digit 3.6s linear var(--d, 0s) infinite; }
+@keyframes ap-digit { 0%, 30% { opacity: 1; } 33.3%, 100% { opacity: 0; } }
+.a-confetti { opacity: 0; animation: ap-conf 2.2s ease-out var(--d, 0s) infinite; }
+@keyframes ap-conf { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 25% { opacity: 1; transform: translate(calc(var(--cx, 0px) * .6), -28px) rotate(120deg); } 100% { opacity: 0; transform: translate(var(--cx, 0px), 84px) rotate(540deg); } }
+.a-burst { transform-box: fill-box; transform-origin: 50% 50%; opacity: 0; animation: ap-burst 1.7s ease-out var(--d, 0s) infinite; }
+@keyframes ap-burst { 0% { opacity: 1; transform: scale(.1); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.25); } }
+.a-spinin { transform-box: fill-box; transform-origin: 50% 50%; animation: ap-spinin 1.1s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes ap-spinin { from { transform: scale(0) rotate(-200deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+.a-coin { transform-box: fill-box; transform-origin: 50% 50%; animation: ap-coin 1.4s ease-in-out infinite; }
+@keyframes ap-coin { 0%, 100% { transform: translateY(8px) scaleX(1); } 25% { transform: translateY(-6px) scaleX(.1); } 50% { transform: translateY(-18px) scaleX(-1); } 75% { transform: translateY(-6px) scaleX(.1); } }
+.a-flagwave { transform-box: fill-box; transform-origin: 0 50%; animation: ap-flag .45s ease-in-out infinite alternate; }
+@keyframes ap-flag { from { transform: skewY(-7deg) scaleX(1); } to { transform: skewY(7deg) scaleX(.92); } }
+.a-starfall { opacity: 0; animation: ap-starfall 1s cubic-bezier(.3, 1.4, .5, 1) 3.4s both; }
+@keyframes ap-starfall { from { opacity: 0; transform: translateY(-34px) scale(.4); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.a-page { transform-box: fill-box; transform-origin: 0 50%; animation: ap-page 1.5s ease-in-out infinite; }
+@keyframes ap-page { 0% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(-1); opacity: 1; } 51% { opacity: 0; transform: scaleX(1); } 85% { opacity: 0; } 100% { opacity: 1; } }
+.a-fold { transform-box: fill-box; transform-origin: 50% 50%; animation: ap-fold 1.1s ease-in-out infinite alternate; }
+@keyframes ap-fold { from { transform: scaleY(1); } to { transform: scaleY(.5) translateY(3px); } }
+.a-puff { opacity: 0; animation: ap-puff .9s ease-out var(--d, 0s) forwards; }
+@keyframes ap-puff { 0% { opacity: 1; transform: translate(0, var(--py, 0px)) scale(.6); } 100% { opacity: 0; transform: translate(30px, calc(var(--py, 0px) * 2.4)) scale(1.7); } }
+.a-fan { transform-box: fill-box; transform-origin: 50% 100%; animation: ap-grow 1s ease-out both; }
+.a-tassel { transform-box: fill-box; transform-origin: 0 0; animation: ap-swing 1.6s ease-in-out infinite alternate; --a0: -5deg; --a1: 5deg; }
+
+/* ---- scribbling in the air: the pen writes loops and a squiggle in ink, then a star ---- */
+.pen.idle-scribble .pen-tilt { animation: pen-scribble 1.1s ease-in-out infinite; }
+.pen.idle-scribble .pen-arm-r { --a0: -22deg; --a1: 4deg; animation: ap-swing .4s ease-in-out infinite alternate; }
+
+/* ---- exercise ---- */
+.pen.idle-jacks .pen-root { --h: 11px; animation: ap-hop .8s ease-in-out infinite; }
+.pen.idle-jacks .pen-arm-l { --a0: 8deg; --a1: 150deg; animation: ap-swing .4s ease-in-out infinite alternate; }
+.pen.idle-jacks .pen-arm-r { --a0: 140deg; --a1: -32deg; animation: ap-swing .4s ease-in-out infinite alternate; }
+.pen.idle-squat .pen-root { animation: ap-squat 1.5s ease-in-out infinite; }
+.pen.idle-squat .pen-arm-l { transform: rotate(100deg); }
+.pen.idle-squat .pen-arm-r { transform: rotate(80deg); }
+.pen.idle-pump .pen-root { --h: 4px; animation: ap-hop .6s ease-in-out infinite; }
+.pen.idle-pump .pen-arm-l { --a0: 50deg; --a1: 150deg; animation: ap-swing .3s ease-in-out infinite alternate; }
+.pen.idle-pump .pen-arm-r { --a0: 100deg; --a1: -30deg; animation: ap-swing .3s ease-in-out infinite alternate; }
+.pen.idle-bend .pen-tilt { --a0: -13deg; --a1: 13deg; animation: ap-swing 1.4s ease-in-out infinite alternate; }
+.pen.idle-bend .pen-arm-l { transform: rotate(150deg); }
+.pen.idle-bend .pen-arm-r { transform: rotate(-28deg); }
+.pen.idle-march .pen-root { --h: 3px; animation: ap-hop .5s ease-in-out infinite; }
+.pen.idle-march .pen-arm-l { --a0: 20deg; --a1: 70deg; animation: ap-swing .5s ease-in-out infinite alternate; }
+.pen.idle-march .pen-arm-r { --a0: 100deg; --a1: 40deg; animation: ap-swing .5s ease-in-out infinite alternate; }
+/* ---- chores ---- */
+.pen.idle-sweep .pen-arm-l { --a0: -14deg; --a1: 16deg; animation: ap-swing .7s ease-in-out infinite alternate; }
+.pen.idle-sweep .pen-tilt { --a0: -2deg; --a1: 4deg; animation: ap-swing .7s ease-in-out infinite alternate; }
+.pen.idle-dust .pen-arm-r { --a0: -32deg; --a1: 16deg; animation: ap-swing .5s ease-in-out infinite alternate; }
+.pen.idle-water .pen-arm-r { --a0: 54deg; --a1: 70deg; animation: ap-swing .8s ease-in-out infinite alternate; }
+.pen.idle-water .pen-tilt { transform: rotate(3deg); }
+.pen.idle-fold .pen-arm-l { transform: rotate(-60deg); }
+.pen.idle-fold .pen-arm-r { transform: rotate(180deg); }
+.pen.idle-wipe .pen-arm-r { --a0: 30deg; --a1: 75deg; animation: ap-swing .6s ease-in-out infinite alternate; }
+.pen.idle-wipe .pen-tilt { --a0: -2deg; --a1: 2deg; animation: ap-swing 1.2s ease-in-out infinite alternate; }
+.pen.idle-trash .pen-arm-l { --a0: -12deg; --a1: 14deg; animation: ap-swing .5s ease-in-out infinite alternate; }
+.pen.idle-trash .pen-root { --h: 4px; animation: ap-hop .6s ease-in-out infinite; }
+/* ---- talents ---- */
+.pen.idle-juggle .pen-arm-r { --a0: -30deg; --a1: 10deg; animation: ap-swing .35s ease-in-out infinite alternate; }
+.pen.idle-juggle .pen-arm-l { --a0: 20deg; --a1: 60deg; animation: ap-swing .35s ease-in-out infinite alternate-reverse; }
+.pen.idle-dance .pen-tilt { animation: ap-spinx 1.8s ease-in-out infinite; }
+.pen.idle-dance .pen-root { --h: 8px; animation: ap-hop .9s ease-in-out infinite; }
+.pen.idle-dance .pen-arm-l { --a0: 20deg; --a1: 130deg; animation: ap-swing .45s ease-in-out infinite alternate; }
+.pen.idle-dance .pen-arm-r { --a0: 130deg; --a1: -20deg; animation: ap-swing .45s ease-in-out infinite alternate; }
+.pen.idle-flip .pen-root { transform-origin: 40px 64px; animation: ap-flip 1.1s ease-in-out 2; }
+.pen.idle-flip .pen-arm-l, .pen.idle-flip .pen-arm-r { transform: rotate(150deg); }
+.pen.idle-cartwheel .pen-root { transform-origin: 40px 64px; animation: ap-cart 1.3s ease-in-out 2; }
+.pen.idle-cartwheel .pen-arm-l { transform: rotate(90deg); }
+.pen.idle-cartwheel .pen-arm-r { transform: rotate(60deg); }
+.pen.idle-guitar .pen-arm-r { --a0: 148deg; --a1: 176deg; animation: ap-swing .22s ease-in-out infinite alternate; }
+.pen.idle-guitar .pen-tilt { --a0: -3deg; --a1: 3deg; animation: ap-swing .9s ease-in-out infinite alternate; }
+.pen.idle-drum .pen-arm-l { --a0: -58deg; --a1: -22deg; animation: ap-swing .2s ease-in-out infinite alternate; }
+.pen.idle-drum .pen-arm-r { --a0: 176deg; --a1: 140deg; animation: ap-swing .2s ease-in-out infinite alternate-reverse; }
+.pen.idle-drum .pen-root { --h: 3px; animation: ap-hop .4s ease-in-out infinite; }
+.pen.idle-magic .pen-arm-r { --a0: -28deg; --a1: 10deg; animation: ap-swing .5s ease-in-out infinite alternate; }
+.pen.idle-magic .pen-tilt { --a0: -3deg; --a1: 3deg; animation: ap-swing .6s ease-in-out infinite alternate; }
+.pen.idle-airheart .pen-tilt, .pen.idle-airstar .pen-tilt { animation: pen-scribble 1.2s ease-in-out infinite; }
+.pen.idle-airheart .pen-arm-r, .pen.idle-airstar .pen-arm-r { --a0: -22deg; --a1: 6deg; animation: ap-swing .4s ease-in-out infinite alternate; }
+.pen.idle-balance .pen-root { --a0: -7deg; --a1: 7deg; animation: ap-swing 1s ease-in-out infinite alternate; }
+.pen.idle-balance .pen-arm-l { --a0: 92deg; --a1: 120deg; animation: ap-swing 1s ease-in-out infinite alternate-reverse; }
+.pen.idle-balance .pen-arm-r { --a0: 55deg; --a1: 88deg; animation: ap-swing 1s ease-in-out infinite alternate; }
+/* ---- little life moments ---- */
+.pen.idle-yawn { --lid: .78; --lidlow: .1; }
+.pen.idle-yawn .pen-tilt { animation: ap-yawn 3s ease-in-out; }
+.pen.idle-yawn .pen-root { animation: pen-stretch 3s ease-in-out; }
+.pen.idle-yawn .pen-arm-l { transform: rotate(160deg); }
+.pen.idle-yawn .pen-arm-r { transform: rotate(-30deg); }
+.pen.idle-cocoa, .pen.idle-firecocoa { --lid: .5; }
+.pen.idle-cocoa .pen-arm-r, .pen.idle-firecocoa .pen-arm-r { --a0: -14deg; --a1: 2deg; animation: ap-swing 1.4s ease-in-out infinite alternate; }
+.pen.idle-cocoa .pen-tilt, .pen.idle-firecocoa .pen-tilt { --a0: 0deg; --a1: -4deg; animation: ap-swing 1.4s ease-in-out infinite alternate; }
+.pen.idle-book .pen-arm-l { transform: rotate(-60deg); }
+.pen.idle-book .pen-arm-r { transform: rotate(175deg); }
+.pen.idle-book .pen-tilt { --a0: 3deg; --a1: -3deg; animation: ap-swing 2s ease-in-out infinite alternate; }
+.pen.idle-hello .pen-arm-r { animation: pen-wave .26s ease-in-out infinite alternate; }
+.pen.idle-hello .pen-root { --h: 6px; animation: ap-hop .9s ease-in-out infinite; }
+.pen.idle-sneeze { --lid: .8; }
+.pen.idle-sneeze .pen-tilt { animation: ap-sneeze 3s ease-in-out; }
+.pen.idle-sneeze .pen-arm-l { transform: rotate(160deg); }
+.pen.idle-bulb .pen-arm-r { transform: rotate(-18deg); }
+.pen.idle-bulb .pen-root { --h: 5px; animation: ap-hop .7s ease-in-out 3; }
+.pen.idle-bulb .pen-brows { animation: pen-browraise 1.3s ease-in-out 2; }
+.pen.idle-hum .pen-tilt { --a0: -4deg; --a1: 4deg; animation: ap-swing .8s ease-in-out infinite alternate; }
+.pen.idle-hum .pen-root { --h: 3px; animation: ap-hop .8s ease-in-out infinite; }
+.pen.idle-peek .pen-tilt { --a0: -5deg; --a1: 5deg; animation: ap-swing 1.3s ease-in-out infinite alternate; }
+.pen.idle-peek .pen-look { animation: ap-look 2.4s ease-in-out infinite; }
+.pen.singing .pen-talk { transform-box: fill-box; transform-origin: 50% 30%; animation: pen-talk .3s ease-in-out infinite alternate; }
+
+/* ---- winter and Christmas ---- */
+.pen.idle-snowflakes .pen-arm-r { transform: rotate(-22deg); }
+.pen.idle-snowflakes .pen-tilt { --a0: -2deg; --a1: 3deg; animation: ap-swing 1.8s ease-in-out infinite alternate; }
+.pen.idle-snowman .pen-arm-r, .pen.idle-wrap .pen-arm-r, .pen.idle-gingerbread .pen-arm-r, .pen.idle-tree .pen-arm-r { --a0: 40deg; --a1: 78deg; animation: ap-swing .6s ease-in-out infinite alternate; }
+.pen.idle-snowman .pen-tilt, .pen.idle-wrap .pen-tilt, .pen.idle-gingerbread .pen-tilt, .pen.idle-tree .pen-tilt { transform: rotate(3deg); }
+.pen.idle-skate .pen-root { animation: ap-glide 1.4s ease-in-out infinite alternate; }
+.pen.idle-skate .pen-tilt { --a0: -8deg; --a1: 8deg; animation: ap-swing 1.4s ease-in-out infinite alternate; }
+.pen.idle-skate .pen-arm-l { transform: rotate(112deg); }
+.pen.idle-skate .pen-arm-r { transform: rotate(72deg); }
+.pen.idle-sled .pen-arm-r, .pen.idle-sleigh .pen-arm-r { animation: pen-wave .26s ease-in-out infinite alternate; }
+.pen.idle-sled .pen-root { --h: 6px; animation: ap-hop .9s ease-in-out infinite; }
+.pen.idle-snowball .pen-arm-r { animation: ap-throwarm 1.8s ease-in-out infinite; }
+.pen.idle-stocking .pen-arm-l { --a0: 118deg; --a1: 152deg; animation: ap-swing .8s ease-in-out infinite alternate; }
+.pen.idle-stocking .pen-tilt { transform: rotate(-4deg); }
+.pen.idle-carol .pen-arm-l { transform: rotate(-60deg); }
+.pen.idle-carol .pen-arm-r { transform: rotate(175deg); }
+.pen.idle-carol .pen-tilt { --a0: -4deg; --a1: 4deg; animation: ap-swing .9s ease-in-out infinite alternate; }
+.pen.idle-carol .pen-root { --h: 3px; animation: ap-hop .9s ease-in-out infinite; }
+.pen.idle-lights .pen-arm-r { --a0: 22deg; --a1: -4deg; animation: ap-swing .6s ease-in-out infinite alternate; }
+.pen.idle-ornament .pen-arm-r { --a0: 8deg; --a1: -16deg; animation: ap-swing .8s ease-in-out infinite alternate; }
+/* ---- other seasons: shared body moves ---- */
+.pen.idle-confetti .pen-arm-r, .pen.idle-sparkler .pen-arm-r, .pen.idle-flag .pen-arm-r, .pen.idle-rose .pen-arm-r, .pen.idle-kite .pen-arm-r, .pen.idle-bell .pen-arm-r, .pen.idle-icecream .pen-arm-r, .pen.idle-toast .pen-arm-r, .pen.idle-cupid .pen-arm-r, .pen.idle-paintegg .pen-arm-r, .pen.idle-chalkboard .pen-arm-r { --a0: -22deg; --a1: 10deg; animation: ap-swing .6s ease-in-out infinite alternate; }
+.pen.idle-confetti .pen-tilt, .pen.idle-sparkler .pen-tilt, .pen.idle-flag .pen-tilt, .pen.idle-rose .pen-tilt, .pen.idle-kite .pen-tilt, .pen.idle-bell .pen-tilt, .pen.idle-icecream .pen-tilt, .pen.idle-toast .pen-tilt, .pen.idle-cupid .pen-tilt { --a0: -3deg; --a1: 3deg; animation: ap-swing .9s ease-in-out infinite alternate; }
+.pen.idle-countdown .pen-arm-r, .pen.idle-flowers .pen-arm-r, .pen.idle-egghunt .pen-arm-r, .pen.idle-books .pen-arm-r, .pen.idle-sandcastle .pen-arm-r, .pen.idle-pie .pen-arm-r, .pen.idle-pumpkin .pen-arm-r, .pen.idle-candy .pen-arm-r, .pen.idle-turkey .pen-arm-r, .pen.idle-rake .pen-arm-r, .pen.idle-rainbow .pen-arm-r { --a0: 40deg; --a1: 80deg; animation: ap-swing .7s ease-in-out infinite alternate; }
+.pen.idle-fireworks .pen-arm-r, .pen.idle-hearts .pen-arm-r, .pen.idle-shamrock .pen-arm-r, .pen.idle-coin .pen-arm-r, .pen.idle-thanks .pen-arm-r, .pen.idle-jig .pen-arm-r { animation: pen-wave .26s ease-in-out infinite alternate; }
+.pen.idle-fireworks .pen-root, .pen.idle-hearts .pen-root, .pen.idle-shamrock .pen-root, .pen.idle-coin .pen-root, .pen.idle-jig .pen-root, .pen.idle-beachball .pen-root, .pen.idle-butterfly .pen-root, .pen.idle-ghost .pen-root, .pen.idle-paperplane .pen-root { --h: 7px; animation: ap-hop .9s ease-in-out infinite; }
+.pen.idle-jig .pen-tilt { animation: ap-spinx 1.6s ease-in-out infinite; }
+.pen.idle-horn .pen-tilt, .pen.idle-card .pen-tilt, .pen.idle-candybox .pen-tilt, .pen.idle-paintegg .pen-tilt { --a0: -3deg; --a1: 3deg; animation: ap-swing 1.1s ease-in-out infinite alternate; }
+.pen.idle-card .pen-arm-l, .pen.idle-candybox .pen-arm-l { transform: rotate(-60deg); }
+.pen.idle-card .pen-arm-r, .pen.idle-candybox .pen-arm-r { transform: rotate(175deg); }
+.pen.idle-horn .pen-arm-r { transform: rotate(-20deg); }
+.pen.idle-leafcatch .pen-arm-r, .pen.idle-applepick .pen-arm-r { --a0: -34deg; --a1: -12deg; animation: ap-swing .7s ease-in-out infinite alternate; }
+.pen.idle-leafcatch .pen-tilt, .pen.idle-applepick .pen-tilt, .pen.idle-butterfly .pen-tilt, .pen.idle-ghost .pen-tilt, .pen.idle-paperplane .pen-tilt { --a0: -3deg; --a1: 4deg; animation: ap-swing 1.4s ease-in-out infinite alternate; }
+.pen.idle-rake .pen-arm-l { --a0: -14deg; --a1: 16deg; animation: ap-swing .7s ease-in-out infinite alternate; }

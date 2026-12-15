@@ -104,9 +104,6 @@ body:has(.helper) .app, body:has(.helper-chat) .app { padding-bottom: calc(env(s
 /* idle: a glass tap and an eyebrow wiggle now and then */
 .pen.idle-tap .pen-arm-r { animation: pen-knock 1.7s ease-in-out 1; }
 .pen.idle-tap .pen-knock { animation: pen-knockfx 1.7s ease-out 1; }
-.pen.idle-scribble .pen-tilt { animation: pen-scribble 1.7s ease-in-out; }
-.pen-scribble path:first-child { stroke-dasharray: 60; stroke-dashoffset: 60; animation: pen-draw 1.7s ease-out forwards; }
-.pen-scribble path:last-child { transform-box: fill-box; transform-origin: 50% 50%; animation: pen-spark .9s ease-in-out .8s 1 both; }
 .pen.idle-stretch .pen-root { animation: pen-stretch 1.7s ease-in-out; }
 .pen.idle-stretch .pen-arm-l { transform: rotate(112deg); }
 .pen.idle-stretch .pen-arm-r { transform: rotate(-14deg); }
