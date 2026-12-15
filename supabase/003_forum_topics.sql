@@ -14,7 +14,7 @@ alter table public.forum_topics force row level security;
 revoke all on public.forum_topics from anon, authenticated, public;
 
 insert into public.forum_topics(slug, title, description, builtin, pinned) values
-  ('prayer', 'Prayer requests', 'Share prayer requests for Aunt Jodi, your family, and each other.', true, true),
+  ('prayer', 'Prayer requests', 'Share prayer requests with your family and each other.', true, true),
   ('app', 'The app (Technical issues, Q&A, suggestions, etc.)', 'Something not working, a question about the app, or an idea to make it better? Post it here.', true, true)
 on conflict (slug) do nothing;
 

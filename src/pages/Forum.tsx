@@ -19,7 +19,7 @@ type View = "daily" | "topics";
 const VIEW_KEY = "ajc-forum-view", TOPIC_KEY = "ajc-forum-topic";
 // Shown to locked visitors (names only; topic contents need a PIN).
 const BUILTIN_PREVIEW = [
-  { title: "Prayer requests", description: "Share prayer requests for Aunt Jodi, your family, and each other." },
+  { title: "Prayer requests", description: "Share prayer requests with your family and each other." },
   { title: "The app (Technical issues, Q&A, suggestions, etc.)", description: "Something not working, a question about the app, or an idea to make it better? Post it here." },
 ];
 

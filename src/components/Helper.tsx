@@ -46,7 +46,7 @@ const POOLS: Record<string, P[]> = {
     ["The Care notes card has standing care info. Give it a quick read each shift."],
     ["Need someone fast? The Call card has the numbers you need.", "thinking"],
     ["The On now card shows who is on shift right now."],
-    ["The Forum tab has Daily inspiration, plus Team topics where you can share prayer requests for Aunt Jodi, ask a question about the app, or start a topic for the team. Unlock with your PIN to read and post."],
+    ["The Forum tab has Daily inspiration, plus Team topics where you can share prayer requests, ask a question about the app, or start a topic for the team. Unlock with your PIN to read and post."],
     ["Emergency training is required for every caregiver. We have all had it, but so Jodi has peace of mind, the Training tab is where each of us shows we can respond the right way in an emergency.", "happy"],
   ],
   "home-locked": [
@@ -85,7 +85,7 @@ const POOLS: Record<string, P[]> = {
   ],
   "forum-topics": [
     ["Tap a topic to read it, or tap New topic to start one for the team."],
-    ["Prayer requests for Aunt Jodi, your family, and each other go in Prayer requests."],
+    ["Share prayer requests with your family and each other in the Prayer requests topic."],
     ["Something not working in the app? Post it in The app topic.", "thinking"],
     ["Jodi's pinned message sits at the top of a topic. Check it first."],
   ],
